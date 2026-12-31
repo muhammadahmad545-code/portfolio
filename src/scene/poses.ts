@@ -108,20 +108,6 @@ const ZIGZAG: RibbonShape = {
   z: 2.4,
 };
 
-/** Rolled up, with one end lying open. */
-const ROLL: RibbonShape = {
-  parts: [2.4, 0.5, 0.5, 0.5],
-  bends: [HALF * 0.95, HALF * 0.95, HALF * 0.95],
-  radii: [1.35, 1.1, 0.85],
-  width: 2.7,
-  thickness: 0.09,
-  lean: 0,
-  start: -HALF / 2,
-  x: 0,
-  y: 0.05,
-  z: -2.6,
-};
-
 const gone: LaptopPose = { at: [-13, 0.02, 3], turn: [0, 0.9, 0], scale: 0.98, lid: 0.05 };
 /** Height of a standing phone of this size, so that it touches the floor. */
 const stand = (scale: number) => 0.09 + 0.845 * scale;
@@ -209,7 +195,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [awayLeft, away, away],
     },
     websites: {
-      screens: ['docbook-doctors', 'docbook-phone', 'plania-home', 'clocked-today-dark'],
+      screens: ['doctorbook-home', 'doctorbook-phone', 'plania-home', 'clocked-today-dark'],
       from: [1.9, 1.4, 10.2],
       look: [0.1, 1.05, 0.6],
       box: [4.6, 3.1],
@@ -267,16 +253,6 @@ export function poses(tall: boolean): Record<string, Pose> {
       bar: 0,
       laptop: gone,
       phones: [phone(0, 1.6, 0, 1.3), phone(-1.32, 0.7, 0.3, 1.16), phone(1.42, 0.7, -0.3, 1.16)],
-    },
-    code: {
-      screens: HERO,
-      from: [9, 3.2, 10],
-      look: [0, 1.5, 0],
-      box: [6, 4.4],
-      ribbon: ROLL,
-      bar: 0,
-      laptop: gone,
-      phones: [awayLeft, away, away],
     },
     experience: {
       screens: HERO,

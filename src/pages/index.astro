@@ -3,7 +3,7 @@ import LightSwitch from '../components/LightSwitch.astro';
 import Menu from '../components/Menu.astro';
 import Page from '../layouts/Page.astro';
 import Picker from '../components/Picker.astro';
-import { apps, github, others, websites } from '../projects';
+import { apps, chatCode, github, websites } from '../projects';
 const email = 'ahmadshafaqat545@gmail.com';
 const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 ---
@@ -39,8 +39,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           <p>A complete chat for the browser and the phone: groups, direct messages, polls, events and shared lists. Everything appears at once for everyone.</p>
           <p class="actions">
             <a class="button" href="https://the-realtime-chat.pages.dev">Open it live</a>
-            <a href={`${github}/realtime-chat-ui`}>Website code</a>
-            <a href={`${github}/realtime-chat-api`}>Server code</a>
+            <a href={chatCode}>See the code</a>
           </p>
         </div>
       </div>
@@ -140,20 +139,6 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
       </div>
     </section>
 
-    <section id="code" class="step" data-scene="code" aria-labelledby="code-title">
-      <div class="text">
-        <h2 id="code-title">More on GitHub</h2>
-        <ul class="others">
-          {others.map((o) => (
-            <li>
-              <h3 class="small">{o.name}</h3>
-              <p>{o.text} Built with {o.made}. {o.links.map((l) => <><a href={l.to} aria-label={`${l.name}, ${o.name}`}>{l.name}</a>{' '}</>)}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-
     <section id="experience" class="step" data-scene="experience" aria-labelledby="experience-title">
       <div class="text">
         <h2 id="experience-title">Experience</h2>
@@ -162,7 +147,6 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
         <p>I build parts of a system that keeps patient records: billing, appointments, doctors’ notes and patient lists. I make the screens in Angular, the server behind them in Node.js, and the MongoDB database.</p>
         <h3 class="small">BS Software Engineering</h3>
         <p class="when">PUCIT, University of the Punjab. Graduated June 2025, CGPA 3.60.</p>
-        <p>In the final year, our team built a doctor appointment system that uses AI.</p>
       </div>
     </section>
 
@@ -236,11 +220,6 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   dt { font-weight: 700; }
   dd { margin: 0; }
 
-  .others { list-style: none; margin: 0; padding: 0; }
-  .others .small { margin-top: 1.15rem; }
-  .text .others p { margin-top: 0.15rem; font-size: 1rem; }
-  .others a { font-weight: 600; white-space: nowrap; margin-right: 0.5rem; }
-
   /* Upright screens: the picture is above, the text below it. */
   @media (max-aspect-ratio: 85/100) {
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 7.05); }
@@ -267,7 +246,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 13.5); }
     .step { padding-top: 3.6rem; }
     .text { width: 43vw; }
-    #experience .text p, #code .text p { font-size: 0.86rem; margin-top: 0.3rem; }
+    #experience .text p { font-size: 0.86rem; margin-top: 0.3rem; }
     .about { display: none; }
     :global(.actions) { margin-top: 0.9rem; gap: 0.6rem 1.1rem; }
     :global(.button) { padding: 0.65rem 1rem; }

@@ -67,7 +67,7 @@ test('choosing an app shows its own text', async ({ page }) => {
   await page.getByRole('radio', { name: 'Scanly' }).check();
   await expect(page.getByRole('link', { name: 'Get the app, Scanly' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Get the app, Plania' })).toBeHidden();
-  await expect(page.getByRole('link', { name: 'See the code, DocBook' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See the code, doctorBook' })).toBeVisible();
 });
 
 test('the menu works on a phone', async ({ page }) => {
