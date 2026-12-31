@@ -1,0 +1,12 @@
+{
+  "chat": { "colour": "#0b5a5e", "laptop": "chat-chat", "phones": ["chat-phone-chats"] },
+  "gymverse": { "colour": "#a8d61f", "laptop": "gymverse-home", "phones": ["gymverse-phone-dashboard"] },
+  "relay": { "colour": "#0f766e", "laptop": "relay-laptop", "phones": ["relay-receiving"] },
+  "nearchat": { "colour": "#047857", "phones": ["nearchat-chats", "nearchat-chat", "nearchat-sos"] },
+  "autopilot": { "colour": "#4f46e5", "phones": ["autopilot-editor", "autopilot-rules", "autopilot-activity"] },
+  "notivault": { "colour": "#c2410c", "phones": ["notivault-chats", "notivault-deleted", "notivault-chat"] },
+  "scanly": { "colour": "#b45309", "phones": ["scanly-document", "scanly-library", "scanly-upcoming"] },
+  "gymdesk": { "colour": "#4d7c0f", "phones": ["gymdesk-member", "gymdesk-home", "gymdesk-analytics-dark"] },
+  "clocked": { "colour": "#0369a1", "phones": ["clocked-insights", "clocked-today", "clocked-today-dark"] },
+  "plania": { "colour": "#7c3aed", "phones": ["plania-calendar", "plania-home", "plania-tasks-dark"] }
+}

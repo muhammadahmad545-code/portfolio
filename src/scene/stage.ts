@@ -1,0 +1,223 @@
+import { ExtrudeGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Shape, Vector3 } from 'three';
+import { Laptop, loadScreen, Phone } from './devices';
+import { LOOSE, poses, SCREENS, type DevicePose, type Pose } from './poses';
+import { Ribbon, type RibbonShape } from './ribbon';
+import { Studio, type Light } from './studio';
+
+const mix = MathUtils.lerp;
+const ease = (t: number) => t * t * (3 - 2 * t);
+const outCubic = (t: number) => 1 - (1 - t) ** 3;
+
+function mixShape(a: RibbonShape, b: RibbonShape, t: number): RibbonShape {
+  const three = (x: [number, number, number], y: [number, number, number]) => x.map((v, i) => mix(v, y[i]!, t)) as [number, number, number];
+  return {
+    parts: a.parts.map((v, i) => mix(v, b.parts[i]!, t)) as RibbonShape['parts'],
+    bends: three(a.bends, b.bends),
+    radii: three(a.radii, b.radii),
+    width: mix(a.width, b.width, t),
+    thickness: mix(a.thickness, b.thickness, t),
+    lean: mix(a.lean, b.lean, t),
+    start: mix(a.start, b.start, t),
+    x: mix(a.x, b.x, t),
+    y: mix(a.y, b.y, t),
+    z: mix(a.z, b.z, t),
+  };
+}
+
+export interface StageOptions {
+  canvas: HTMLCanvasElement;
+  light: Light;
+  /** Play the opening, where the strip folds into the logo. */
+  opening: boolean;
+  onReady?: () => void;
+}
+
+/** Everything that is drawn. It only draws while something moves. */
+export class Stage {
+  private readonly studio: Studio;
+  private readonly ribbon = new Ribbon();
+  private readonly bar: Mesh;
+  private readonly laptop = new Laptop();
+  private readonly phones = [new Phone('#2c2b31'), new Phone('#8d86a0'), new Phone('#c9a58a')];
+  private readonly set = new Group();
+  private list: Pose[] = [];
+  private at = 0;
+  private goal = 0;
+  private open = 1;
+  private pointer = { x: 0, y: 0, gx: 0, gy: 0 };
+  private lightName: Light;
+  private lightLeft = 0;
+  private frame = 0;
+  private last = 0;
+  private shown: string[] = [];
+  private readonly eye = new Vector3();
+  /** Time of each drawn frame in milliseconds, for measuring. */
+  readonly times: number[] = [];
+
+  constructor(private readonly options: StageOptions) {
+    this.studio = new Studio(options.canvas);
+    this.lightName = options.light;
+    this.studio.light(options.light);
+
+    // The white bar of the letter A.
+    const s = new Shape();
+    s.moveTo(0.59, 0);
+    s.lineTo(2.63, 0);
+    s.lineTo(2.3, 0.86);
+    s.lineTo(0.92, 0.86);
+    s.closePath();
+    this.bar = new Mesh(
+      new ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false }),
+      new MeshStandardMaterial({ color: '#fff4f1', roughness: 0.5 }),
+    );
+    this.bar.position.set(0, 0.7, -0.02);
+    this.bar.castShadow = this.bar.receiveShadow = true;
+
+    this.set.add(this.ribbon, this.bar, this.laptop, ...this.phones);
+    this.studio.scene.add(this.set);
+    this.open = options.opening ? 0 : 1;
+    this.resize();
+  }
+
+  async start(): Promise<void> {
+    await this.load(0);
+    await this.studio.renderer.compileAsync(this.studio.scene, this.studio.camera);
+    this.wake();
+    this.options.onReady?.();
+    const rest = () => void Promise.all(SCREENS.map((_, i) => this.load(i)));
+    if ('requestIdleCallback' in window) requestIdleCallback(rest, { timeout: 2500 });
+    else setTimeout(rest, 800);
+  }
+
+  private async load(i: number): Promise<void> {
+    const a = this.studio.renderer.capabilities.getMaxAnisotropy();
+    const all = await Promise.all(SCREENS[i]!.map((n) => loadScreen(`/screens/${n}.webp`, a)));
+    // Send pictures to the graphics chip now, so scrolling does not wait for them.
+    for (const t of all) this.studio.renderer.initTexture(t);
+  }
+
+  resize(): void {
+    const w = this.options.canvas.clientWidth;
+    const h = this.options.canvas.clientHeight;
+    if (!w || !h) return;
+    const { renderer, camera } = this.studio;
+    const limit = w < 800 ? 2 : 1.75;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, limit));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    this.list = poses(camera.aspect);
+    this.wake();
+  }
+
+  /** Where the page is: 0 is the first pose, 1 the second, and so on. */
+  go(position: number): void {
+    if (position === this.goal) return;
+    this.goal = position;
+    this.wake();
+  }
+
+  point(x: number, y: number): void {
+    this.pointer.gx = x;
+    this.pointer.gy = y;
+    this.wake();
+  }
+
+  light(name: Light): void {
+    this.lightName = name;
+    this.lightLeft = 1;
+    this.wake();
+  }
+
+  private wake(): void {
+    if (this.frame) return;
+    this.last = 0;
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private readonly tick = (now: number): void => {
+    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
+    if (this.last && this.times.length < 4000) this.times.push(now - this.last);
+    this.last = now;
+
+    const p = this.pointer;
+    this.at = MathUtils.damp(this.at, this.goal, 7, dt);
+    p.x = MathUtils.damp(p.x, p.gx, 4, dt);
+    p.y = MathUtils.damp(p.y, p.gy, 4, dt);
+    if (this.open < 1) this.open = Math.min(1, this.open + dt / 2.1);
+    if (this.lightLeft > 0) {
+      this.studio.light(this.lightName, 1 - Math.exp(-dt * 6));
+      this.lightLeft -= dt * 0.9;
+    }
+
+    const still =
+      Math.abs(this.at - this.goal) < 0.0004 && Math.abs(p.x - p.gx) < 0.001 && Math.abs(p.y - p.gy) < 0.001 && this.open >= 1 && this.lightLeft <= 0;
+    if (still) this.at = this.goal;
+    this.draw();
+    this.frame = still ? 0 : requestAnimationFrame(this.tick);
+  };
+
+  private draw(): void {
+    const { camera } = this.studio;
+    const last = this.list.length - 1;
+    const from = Math.min(last, Math.max(0, Math.floor(this.at)));
+    const to = Math.min(last, from + 1);
+    const raw = MathUtils.clamp(this.at - from, 0, 1);
+    const t = ease(raw);
+    const a = this.list[from]!;
+    const b = this.list[to]!;
+
+    let shape = mixShape(a.ribbon, b.ribbon, t);
+    const fold = ease(Math.min(1, this.open * 1.15));
+    if (this.open < 1) shape = mixShape(LOOSE, shape, fold);
+    this.ribbon.shape(shape);
+    const bar = Math.max(0, mix(a.bar, b.bar, t) * 4 - 3) * Math.max(0, (this.open - 0.72) / 0.28);
+    this.bar.visible = bar > 0.001;
+    this.bar.scale.set(1, bar || 0.001, 1);
+
+    // The screens change while the lid is nearly closed or the devices turn.
+    this.screens(raw < 0.5 ? from : to);
+
+    const arrive = (i: number) => outCubic(MathUtils.clamp((this.open - 0.3 - i * 0.09) / 0.42, 0, 1));
+    const lp = this.laptop;
+    place(lp, a.laptop, b.laptop, t, arrive(0));
+    lp.visible = lp.position.x > -11;
+    // Between two different websites the laptop closes and opens again.
+    const swap = SCREENS[from]![0].split('-')[0] !== SCREENS[to]![0].split('-')[0] ? Math.sin(raw * Math.PI) ** 0.8 : 0;
+    lp.open(mix(a.laptop.lid, b.laptop.lid, t) * (1 - swap * 0.97) * mix(0.03, 1, ease(MathUtils.clamp((this.open - 0.55) / 0.45, 0, 1))));
+    this.phones.forEach((phone, i) => {
+      place(phone, a.phones[i]!, b.phones[i]!, t, arrive(i + 1));
+      phone.visible = Math.abs(phone.position.x) < 7.2;
+    });
+
+    this.eye.set(mix(a.eye[0], b.eye[0], t), mix(a.eye[1], b.eye[1], t), mix(a.eye[2], b.eye[2], t));
+    this.eye.x += this.pointer.x * 0.9;
+    this.eye.y = Math.max(0.6, this.eye.y - this.pointer.y * 0.5);
+    camera.position.copy(this.eye);
+    camera.lookAt(mix(a.look[0], b.look[0], t), mix(a.look[1], b.look[1], t), mix(a.look[2], b.look[2], t));
+    const w = this.options.canvas.clientWidth;
+    const h = this.options.canvas.clientHeight;
+    camera.setViewOffset(w, h, -mix(a.shift[0], b.shift[0], t) * w, mix(a.shift[1], b.shift[1], t) * h, w, h);
+    this.studio.render();
+  }
+
+  private screens(i: number): void {
+    const names = SCREENS[i]!;
+    const a = this.studio.renderer.capabilities.getMaxAnisotropy();
+    const targets = [this.laptop, ...this.phones];
+    names.forEach((name, n) => {
+      if (this.shown[n] === name) return;
+      this.shown[n] = name;
+      void loadScreen(`/screens/${name}.webp`, a).then((tex) => {
+        if (this.shown[n] !== name) return;
+        targets[n]!.display.show(tex);
+        this.wake();
+      });
+    });
+  }
+}
+
+function place(g: Group, a: DevicePose, b: DevicePose, t: number, arrive: number): void {
+  g.position.set(mix(a.at[0], b.at[0], t), mix(a.at[1], b.at[1], t) + (1 - arrive) * 1.1, mix(a.at[2], b.at[2], t) + (1 - arrive) * 9);
+  g.rotation.set(mix(a.turn[0], b.turn[0], t), mix(a.turn[1], b.turn[1], t) + (1 - arrive) * 1.2, mix(a.turn[2], b.turn[2], t));
+  g.scale.setScalar(mix(a.scale, b.scale, t));
+}

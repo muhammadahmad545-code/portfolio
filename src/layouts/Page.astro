@@ -1,0 +1,30 @@
+---
+import '../styles/global.css';
+import font from '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2?url';
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-light="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Runs before the page is drawn, so the colours never flash.
+      (function () {
+        var l = null;
+        try { l = localStorage.getItem('light'); } catch (e) {}
+        if (['day', 'evening', 'night'].indexOf(l) < 0) l = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+        document.documentElement.dataset.light = l;
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <slot />
+  </body>
+</html>

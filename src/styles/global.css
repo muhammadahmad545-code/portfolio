@@ -1,0 +1,53 @@
+@font-face {
+  font-family: 'Archivo';
+  src: url('@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #e3e9f0;
+  --ink: #18131f;
+  --soft: #4b4558;
+  --panel: rgb(255 255 255 / 0.78);
+  --line: rgb(24 19 31 / 0.16);
+  --button: #18131f;
+  --on-button: #fff;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+}
+:root[data-light='evening'] {
+  color-scheme: dark;
+  --bg: #1d3a63;
+  --ink: #fff3e6;
+  --soft: #c9d6ea;
+  --panel: rgb(20 41 72 / 0.8);
+  --line: rgb(255 243 230 / 0.24);
+  --button: #ffc56b;
+  --on-button: #1c1206;
+}
+:root[data-light='night'] {
+  color-scheme: dark;
+  --bg: #0d0a12;
+  --ink: #f8f2f6;
+  --soft: #b9aec1;
+  --panel: rgb(24 18 32 / 0.82);
+  --line: rgb(248 242 246 / 0.2);
+  --button: #f8f2f6;
+  --on-button: #18131f;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); transition: background-color 0.7s ease; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); font: 400 1.0625rem/1.55 'Archivo', system-ui, sans-serif; transition: color 0.4s ease; overflow-x: clip; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+.skip { position: fixed; left: 1rem; top: -5rem; z-index: 20; background: var(--button); color: var(--on-button); padding: 0.7rem 1rem; border-radius: 8px; }
+.skip:focus { top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

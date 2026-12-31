@@ -1,0 +1,115 @@
+---
+import LightSwitch from '../components/LightSwitch.astro';
+import Page from '../layouts/Page.astro';
+const github = 'https://github.com/muhammadahmad545-code';
+const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
+---
+<Page
+  title="Muhammad Ahmad, Full Stack Web and Mobile Engineer"
+  description="Muhammad Ahmad builds websites and Android apps, from the screens to the server. Based in Lahore, Pakistan."
+>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" href="#main" title="Back to the top"><img src="/logo.svg" alt="Muhammad Ahmad, back to the top" width="54" height="30" /></a>
+    <LightSwitch />
+  </header>
+
+  <main id="main">
+    <section class="hero" data-scene="0">
+      <h1><span>Muhammad</span> <span>Ahmad</span></h1>
+      <div class="intro">
+        <p class="role">Full Stack Web and Mobile Engineer</p>
+        <p class="about">I build websites and Android apps, from the screens you touch to the server behind them.</p>
+        <p class="actions">
+          <a class="button" href="#chat">See my work</a>
+          <a href={github}>GitHub</a>
+          <a href={linkedin}>LinkedIn</a>
+        </p>
+      </div>
+    </section>
+
+    <section id="chat" aria-labelledby="chat-title">
+      <div class="step" data-scene="1">
+        <div class="text">
+          <h2 id="chat-title">Realtime Chat</h2>
+          <p>A complete chat for the browser and the phone: groups, direct messages, polls, events and shared lists. Everything appears at once for everyone.</p>
+          <p class="actions">
+            <a class="button" href="https://the-realtime-chat.pages.dev">Open it live</a>
+            <a href={`${github}/realtime-chat-ui`}>Website code</a>
+            <a href={`${github}/realtime-chat-api`}>Server code</a>
+          </p>
+        </div>
+      </div>
+      <div class="step" data-scene="2">
+        <div class="text">
+          <h3>Play a game, split a bill</h3>
+          <p>Four in a row runs right inside the conversation, and the server checks every move. Write down who paid for dinner and the app works out who owes what.</p>
+        </div>
+      </div>
+      <div class="step" data-scene="3">
+        <div class="text">
+          <h3>Voice and video calls</h3>
+          <p>The server only introduces the two people. Sound and picture then go straight from one browser to the other.</p>
+          <p class="made">Built with React, NestJS, Socket.IO, WebRTC and MongoDB. More than 700 automated tests must pass before a new version goes online.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="step end" data-scene="4" aria-labelledby="end-title">
+      <div class="text">
+        <h2 id="end-title">Let’s work together</h2>
+        <p>I live in Lahore, Pakistan. The quickest way to reach me is a message on LinkedIn.</p>
+        <p class="actions">
+          <a class="button" href={linkedin}>Write on LinkedIn</a>
+          <a href={github}>GitHub</a>
+        </p>
+      </div>
+    </section>
+  </main>
+</Page>
+
+<style>
+  #stage { position: fixed; inset: 0; width: 100%; height: 100lvh; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
+  #stage:global(.on) { opacity: 1; }
+
+  .top { position: fixed; z-index: 5; inset: 0 0 auto; padding: 1.1rem var(--gutter); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+  .top > :global(*) { pointer-events: auto; }
+  .brand { display: block; padding: 0.4rem 0; }
+  .brand img { display: block; }
+
+  .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(5rem, 11svh, 7.5rem) var(--gutter) clamp(1.5rem, 5svh, 3rem); }
+  /* The name is wide enough to fill the page and stands behind the ribbon. */
+  h1 { font-weight: 800; font-stretch: 125%; font-size: calc((100vw - 2 * var(--gutter)) / 11.5); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; position: relative; z-index: 0; }
+  .intro { position: relative; z-index: 2; max-width: 17.5rem; }
+  .intro .actions { width: max-content; max-width: calc(100vw - 2 * var(--gutter)); }
+  .role { font-weight: 700; font-size: 1.35rem; line-height: 1.2; text-wrap: balance; }
+  .about { color: var(--soft); margin-top: 0.6rem; }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.4rem; margin-top: 1.4rem; font-weight: 550; }
+  .button { background: var(--button); color: var(--on-button); text-decoration: none; padding: 0.85rem 1.35rem; border-radius: 10px; transition: transform 0.2s ease; }
+  .button:hover { transform: translateY(-2px); }
+  .button:active { transform: none; }
+
+  .step { min-height: 125svh; display: flex; align-items: center; padding: 0 var(--gutter); position: relative; z-index: 2; }
+  .text { width: min(100%, 24rem); }
+  h2 { font-weight: 800; font-stretch: 118%; font-size: clamp(2.4rem, 4.4vw, 4.2rem); line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance; }
+  h3 { font-weight: 750; font-stretch: 112%; font-size: clamp(1.8rem, 2.9vw, 2.7rem); line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
+  .text p:not(.actions) { margin-top: 1rem; font-size: 1.125rem; }
+  .text .made { color: var(--soft); }
+  .end { min-height: 100svh; }
+
+  @media (max-aspect-ratio: 85/100) {
+    h1 { font-size: calc((100vw - 2 * var(--gutter)) / 7.05); }
+    h1 span { display: block; }
+    .intro { max-width: none; }
+    .step { align-items: flex-end; padding-bottom: 18.5svh; }
+        .end { padding-bottom: 8svh; }
+    .text { width: 100%; }
+  }
+</style>
+
+<script>
+  import { boot } from '../scene/boot';
+  boot();
+</script>
