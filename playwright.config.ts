@@ -8,5 +8,5 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   use: { baseURL: 'http://127.0.0.1:4340', launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } },
-  webServer: { command: 'npm run build && npx astro preview --host 127.0.0.1 --port 4340', url: 'http://127.0.0.1:4340', reuseExistingServer: false },
+  webServer: { command: 'npm run build && npx astro preview --host 127.0.0.1 --port 4340 --ignore-lock', url: 'http://127.0.0.1:4340', reuseExistingServer: false },
 });
