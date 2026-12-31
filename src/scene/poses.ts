@@ -11,11 +11,19 @@ export interface LaptopPose extends DevicePose {
   /** Angle between keyboard and screen. 0 is closed. */
   lid: number;
 }
+/** A free area on the page, in pixels from the top left of the window. */
+export interface Area {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 export interface Pose {
-  eye: V3;
+  /** Where the camera is, seen from the point it looks at. Only the direction counts. */
+  from: V3;
   look: V3;
-  /** Moves the picture on the page, as a part of its width and height. */
-  shift: [number, number];
+  /** Width and height of what must stay visible around that point. */
+  box: [number, number];
   ribbon: RibbonShape;
   bar: number;
   laptop: LaptopPose;
@@ -51,7 +59,7 @@ export const LOOSE: RibbonShape = {
 
 /** The same strip as a photo backdrop: along the floor, then up the wall. */
 export const BACKDROP: RibbonShape = {
-  parts: [6.4, 3.2, 3.4, 3.4],
+  parts: [6, 3.2, 3.4, 3.4],
   bends: [-HALF / 2, 0, 0],
   radii: [1.5, 0.5, 0.5],
   width: 5.9,
@@ -60,7 +68,7 @@ export const BACKDROP: RibbonShape = {
   start: HALF / 2,
   x: 0,
   y: 0.04,
-  z: 3.9,
+  z: 3.5,
 };
 
 const away: DevicePose = { at: [7.5, 1, 2], turn: [0, -1.4, 0], scale: 1.1 };
@@ -84,70 +92,47 @@ const heroDevices = {
   ] as Pose['phones'],
 };
 
-// On a phone the devices stand closer together.
-const heroTall = {
-  laptop: { at: [-1.5, 0.02, 3.4], turn: [0, 0.3, 0], scale: 1.02, lid: 1.88 } as LaptopPose,
-  phones: [
-    { at: [1.35, 1.06, 4.2], turn: [-0.08, -0.14, 0], scale: 1.24 },
-    { at: [2.55, 1.06, 3.3], turn: [-0.08, -0.34, 0], scale: 1.24 },
-    { at: [3.6, 1.06, 2.4], turn: [-0.08, -0.5, 0], scale: 1.24 },
-  ] as Pose['phones'],
-};
-
-export function poses(aspect: number): Pose[] {
-  const tall = aspect < 0.85;
-  // Between a square and a wide window the camera steps back so nothing is cut off.
-  const back = Math.max(1, 1.5 / aspect);
-  const far = (v: V3, look: V3): V3 => {
-    const k = tall ? 1 : back;
-    return [look[0] + (v[0] - look[0]) * k, look[1] + (v[1] - look[1]) * k, look[2] + (v[2] - look[2]) * k];
-  };
-  const side: [number, number] = tall ? [0, 0.17] : [0.19, 0];
-  const heroLook: V3 = tall ? [0.15, 1.9, 0] : [0.55, 2.2, 0];
-
-  const hero: Pose = {
-    eye: tall ? [1.2, 4.6, 38] : far([0.4, 2.9, 18.3], heroLook),
-    look: heroLook,
-    shift: tall ? [0, 0.03] : [0.125, 0.02],
-    ribbon: LOGO,
-    bar: 1,
-    ...(tall ? heroTall : heroDevices),
-  };
-
-  const look1: V3 = [0, 1.15, 0.6];
+export function poses(tall: boolean): Pose[] {
   return [
-    hero,
     {
-      eye: tall ? [4.6, 4.4, 20.5] : far([3.2, 2.7, 11.2], look1),
-      look: look1,
-      shift: side,
+      from: [-0.2, 1, 18],
+      look: [0.72, 1.92, 0],
+      box: [9.5, 5.3],
+      ribbon: LOGO,
+      bar: 1,
+      ...heroDevices,
+    },
+    {
+      from: [3.2, 1.6, 10.6],
+      look: [0.05, 1.05, 0.6],
+      box: [4.5, 3.2],
       ribbon: BACKDROP,
       bar: 0,
       laptop: { at: [-0.15, 0.09, 0.5], turn: [0, 0.12, 0], scale: 1.06, lid: 1.9 },
       phones: [{ at: [1.75, 0.94, 1.65], turn: [-0.1, -0.06, 0], scale: 1.02 }, away, away],
     },
     {
-      eye: tall ? [-1.8, 3.4, 19.5] : far([-1.5, 2.3, 10.2], look1),
-      look: look1,
-      shift: side,
+      from: [-1.5, 1.25, 9.6],
+      look: [tall ? 0.1 : -0.3, 1.1, 0.6],
+      box: [tall ? 4.1 : 4.9, 3.2],
       ribbon: BACKDROP,
       bar: 0,
       laptop: { at: [0.05, 0.09, 0.4], turn: [0, -0.08, 0], scale: 1.12, lid: 1.94 },
       phones: [tall ? awayLeft : { at: [-2.0, 0.965, 1.75], turn: [-0.08, 0.3, 0], scale: 1.05 }, away, away],
     },
     {
-      eye: tall ? [1, 2.6, 20] : far([0.9, 1.7, 9.8], look1),
-      look: look1,
-      shift: side,
+      from: [0.9, 0.7, 9.2],
+      look: [-0.42, 1.2, 0.6],
+      box: [4.5, 3.2],
       ribbon: BACKDROP,
       bar: 0,
       laptop: { at: [-0.75, 0.09, -0.35], turn: [0, 0.34, 0], scale: 1.06, lid: 1.9 },
       phones: [{ at: [1.0, 1.225, 2.1], turn: [-0.05, -0.3, 0], scale: 1.36 }, away, away],
     },
     {
-      eye: tall ? [-1.6, 3.4, 37] : far([1.8, 2.6, 19], heroLook),
-      look: tall ? [0, 2.1, 0] : heroLook,
-      shift: tall ? [0, 0.18] : [0.16, 0],
+      from: [1.3, 0.4, 19],
+      look: [0.1, 2.1, 0],
+      box: [8.4, 5],
       ribbon: LOGO,
       bar: 1,
       laptop: { at: [-13, 0.02, 3], turn: [0, 0.9, 0], scale: 0.98, lid: 0.05 },

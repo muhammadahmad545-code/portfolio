@@ -25,7 +25,7 @@ export const LIGHTS: Record<Light, Setup> = {
 
 export class Studio {
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(26, 1, 1, 70);
+  readonly camera = new PerspectiveCamera(26, 1, 1, 120);
   readonly renderer: WebGLRenderer;
   readonly key = new DirectionalLight('#fff', 1);
   readonly sky = new HemisphereLight('#fff', '#fff', 1);

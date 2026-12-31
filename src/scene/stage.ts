@@ -1,6 +1,6 @@
 import { ExtrudeGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Shape, Vector3 } from 'three';
 import { Laptop, loadScreen, Phone } from './devices';
-import { LOOSE, poses, SCREENS, type DevicePose, type Pose } from './poses';
+import { LOOSE, poses, SCREENS, type Area, type DevicePose, type Pose } from './poses';
 import { Ribbon, type RibbonShape } from './ribbon';
 import { Studio, type Light } from './studio';
 
@@ -24,6 +24,21 @@ function mixShape(a: RibbonShape, b: RibbonShape, t: number): RibbonShape {
   };
 }
 
+/** Camera place and picture offset that put a pose exactly into a free area of the page. */
+interface View {
+  eye: Vector3;
+  shift: [number, number];
+}
+
+function fit(pose: Pose, area: Area, w: number, h: number, fov: number): View {
+  const scale = Math.max(12, Math.min(area.width / pose.box[0], area.height / pose.box[1]));
+  const distance = h / (2 * Math.tan(MathUtils.degToRad(fov / 2)) * scale);
+  return {
+    eye: new Vector3(...pose.from).setLength(distance).add(new Vector3(...pose.look)),
+    shift: [(area.left + area.width / 2) / w - 0.5, 0.5 - (area.top + area.height / 2) / h],
+  };
+}
+
 export interface StageOptions {
   canvas: HTMLCanvasElement;
   light: Light;
@@ -41,6 +56,7 @@ export class Stage {
   private readonly phones = [new Phone('#2c2b31'), new Phone('#8d86a0'), new Phone('#c9a58a')];
   private readonly set = new Group();
   private list: Pose[] = [];
+  private views: View[] = [];
   private at = 0;
   private goal = 0;
   private open = 1;
@@ -68,7 +84,7 @@ export class Stage {
     s.closePath();
     this.bar = new Mesh(
       new ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false }),
-      new MeshStandardMaterial({ color: '#fff4f1', roughness: 0.5 }),
+      new MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.22 }),
     );
     this.bar.position.set(0, 0.7, -0.02);
     this.bar.castShadow = this.bar.receiveShadow = true;
@@ -76,7 +92,6 @@ export class Stage {
     this.set.add(this.ribbon, this.bar, this.laptop, ...this.phones);
     this.studio.scene.add(this.set);
     this.open = options.opening ? 0 : 1;
-    this.resize();
   }
 
   async start(): Promise<void> {
@@ -96,7 +111,8 @@ export class Stage {
     for (const t of all) this.studio.renderer.initTexture(t);
   }
 
-  resize(): void {
+  /** `areas` holds the free space of the page for each pose. */
+  resize(areas: Area[], tall: boolean): void {
     const w = this.options.canvas.clientWidth;
     const h = this.options.canvas.clientHeight;
     if (!w || !h) return;
@@ -105,7 +121,8 @@ export class Stage {
     renderer.setPixelRatio(Math.min(devicePixelRatio, limit));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    this.list = poses(camera.aspect);
+    this.list = poses(tall);
+    this.views = this.list.map((pose, i) => fit(pose, areas[i]!, w, h, camera.fov));
     this.wake();
   }
 
@@ -189,14 +206,16 @@ export class Stage {
       phone.visible = Math.abs(phone.position.x) < 7.2;
     });
 
-    this.eye.set(mix(a.eye[0], b.eye[0], t), mix(a.eye[1], b.eye[1], t), mix(a.eye[2], b.eye[2], t));
-    this.eye.x += this.pointer.x * 0.9;
-    this.eye.y = Math.max(0.6, this.eye.y - this.pointer.y * 0.5);
+    const va = this.views[from]!;
+    const vb = this.views[to]!;
+    this.eye.lerpVectors(va.eye, vb.eye, t);
+    this.eye.x += this.pointer.x * 0.05 * this.eye.z;
+    this.eye.y = Math.max(0.6, this.eye.y - this.pointer.y * 0.028 * this.eye.z);
     camera.position.copy(this.eye);
     camera.lookAt(mix(a.look[0], b.look[0], t), mix(a.look[1], b.look[1], t), mix(a.look[2], b.look[2], t));
     const w = this.options.canvas.clientWidth;
     const h = this.options.canvas.clientHeight;
-    camera.setViewOffset(w, h, -mix(a.shift[0], b.shift[0], t) * w, mix(a.shift[1], b.shift[1], t) * h, w, h);
+    camera.setViewOffset(w, h, -mix(va.shift[0], vb.shift[0], t) * w, mix(va.shift[1], vb.shift[1], t) * h, w, h);
     this.studio.render();
   }
 

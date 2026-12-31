@@ -1,3 +1,4 @@
+import type { Area } from './poses';
 import type { Light } from './studio';
 
 /** Loads the 3D part after the page is readable, and only where it runs well. */
@@ -24,7 +25,8 @@ export function boot(): void {
         const r = p.getBoundingClientRect();
         return r.top + scrollY + r.height / 2;
       });
-      stage.resize();
+      const tall = matchMedia('(max-aspect-ratio: 85/100)').matches;
+      stage.resize(parts.map((part, i) => freeArea(part, i, tall)), tall);
       follow();
     };
     const follow = () => {
@@ -37,6 +39,7 @@ export function boot(): void {
       stage.go(i + (calm.matches ? Math.round(held) : held));
     };
 
+    await document.fonts.ready;
     measure();
     addEventListener('scroll', follow, { passive: true });
     let wait = 0;
@@ -58,6 +61,25 @@ export function boot(): void {
   };
 
   requestAnimationFrame(() => setTimeout(() => void begin(), 0));
+}
+
+/** The space beside the text (or above it on a phone) while this part is in the middle of the window. */
+function freeArea(part: HTMLElement, index: number, tall: boolean): Area {
+  const box = part.getBoundingClientRect();
+  // How far the part moves until it is where the visitor reads it.
+  const move = index === 0 ? scrollY : innerHeight / 2 - (box.top + box.height / 2);
+  const text = part.querySelector('.text, .intro')!.getBoundingClientRect();
+  const title = part.querySelector('h1')?.getBoundingClientRect();
+  const header = document.querySelector('.top')!.getBoundingClientRect();
+  const w = innerWidth;
+  const h = innerHeight;
+  const rim = Math.min(w, h) * 0.025;
+  const top = title ? title.bottom + move : header.bottom;
+  if (tall) return { left: rim, top, width: w - rim * 2, height: Math.max(h * 0.2, text.top + move - rim * 2 - top) };
+  let right = text.right;
+  for (const link of part.querySelectorAll('.actions a')) right = Math.max(right, link.getBoundingClientRect().right);
+  const left = right + rim * 1.5;
+  return { left, top, width: Math.max(w * 0.3, w - rim - left), height: h - rim - top };
 }
 
 function hasGraphics(): boolean {

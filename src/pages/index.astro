@@ -1,6 +1,7 @@
 ---
 import LightSwitch from '../components/LightSwitch.astro';
 import Page from '../layouts/Page.astro';
+const email = 'ahmadshafaqat545@gmail.com';
 const github = 'https://github.com/muhammadahmad545-code';
 const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 ---
@@ -59,9 +60,11 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
     <section class="step end" data-scene="4" aria-labelledby="end-title">
       <div class="text">
         <h2 id="end-title">Let’s work together</h2>
-        <p>I live in Lahore, Pakistan. The quickest way to reach me is a message on LinkedIn.</p>
+        <p>I live in Lahore, Pakistan. Write to me about a job or a project.</p>
+        <p class="mail">{email}</p>
         <p class="actions">
-          <a class="button" href={linkedin}>Write on LinkedIn</a>
+          <a class="button" href={`mailto:${email}`}>Email me</a>
+          <a href={linkedin}>LinkedIn</a>
           <a href={github}>GitHub</a>
         </p>
       </div>
@@ -92,20 +95,34 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   .button:active { transform: none; }
 
   .step { min-height: 125svh; display: flex; align-items: center; padding: 0 var(--gutter); position: relative; z-index: 2; }
-  .text { width: min(100%, 24rem); }
+  .text { width: min(24rem, 38vw); }
   h2 { font-weight: 800; font-stretch: 118%; font-size: clamp(2.4rem, 4.4vw, 4.2rem); line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance; }
   h3 { font-weight: 750; font-stretch: 112%; font-size: clamp(1.8rem, 2.9vw, 2.7rem); line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
   .text p:not(.actions) { margin-top: 1rem; font-size: 1.125rem; }
   .text .made { color: var(--soft); }
   .end { min-height: 100svh; }
+  .text .mail { font-weight: 700; overflow-wrap: anywhere; user-select: all; }
 
+  /* Upright screens: the picture is above, the text below it. */
   @media (max-aspect-ratio: 85/100) {
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 7.05); }
     h1 span { display: block; }
+    .hero { gap: max(58vw, 34svh); justify-content: flex-start; }
     .intro { max-width: none; }
-    .step { align-items: flex-end; padding-bottom: 18.5svh; }
-        .end { padding-bottom: 8svh; }
-    .text { width: 100%; }
+    .step { align-items: flex-start; padding-top: 65svh; padding-bottom: 14svh; }
+    .end { min-height: 125svh; }
+    .text { width: 100%; max-width: 36rem; }
+  }
+
+  /* A phone held sideways: everything a little closer together. */
+  @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
+    .hero { padding-top: 4.5rem; padding-bottom: 1rem; }
+    h1 { font-size: calc((100vw - 2 * var(--gutter)) / 13.5); }
+    .about { display: none; }
+    .actions { margin-top: 0.9rem; gap: 0.6rem 1.1rem; }
+    .button { padding: 0.65rem 1rem; }
+    h2, h3 { font-size: 1.6rem; }
+    .text p:not(.actions) { font-size: 0.95rem; line-height: 1.4; margin-top: 0.6rem; }
   }
 </style>
 
