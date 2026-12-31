@@ -1,5 +1,6 @@
 import type { RibbonShape } from './ribbon';
 
+export type Screens = [string, string, string, string];
 type V3 = [number, number, number];
 
 export interface DevicePose {
@@ -19,6 +20,8 @@ export interface Area {
   height: number;
 }
 export interface Pose {
+  /** Screens on the laptop and the three phones. */
+  screens: Screens;
   /** Where the camera is, seen from the point it looks at. Only the direction counts. */
   from: V3;
   look: V3;
@@ -74,35 +77,65 @@ export const BACKDROP: RibbonShape = {
 const away: DevicePose = { at: [7.5, 1, 2], turn: [0, -1.4, 0], scale: 1.1 };
 const awayLeft: DevicePose = { at: [-8, 1, 2], turn: [0, 1.4, 0], scale: 1.1 };
 
-/** Screens shown while a pose is on: laptop first, then the three phones. */
-export const SCREENS: [string, string, string, string][] = [
-  ['gymverse-home', 'nearchat-chat', 'plania-home', 'clocked-today-dark'],
-  ['chat-chat', 'chat-phone-chats', 'plania-home', 'clocked-today-dark'],
-  ['chat-play', 'chat-phone-chat', 'plania-home', 'clocked-today-dark'],
-  ['chat-chat-dark', 'chat-phone-call', 'plania-home', 'clocked-today-dark'],
-  ['gymverse-home', 'nearchat-chat', 'plania-home', 'clocked-today-dark'],
-];
+/** The same backdrop for the phone apps. The strip lies further back, so other colours are in view. */
+const STUDIO: RibbonShape = { ...BACKDROP, parts: [1.6, 2, 2.8, 5.4], bends: [0, 0, -HALF / 2], radii: [0.5, 0.5, 1.5] };
 
-const heroDevices = {
-  laptop: { at: [-1.6, 0.02, 2.9], turn: [0, 0.3, 0], scale: 0.94, lid: 1.88 } as LaptopPose,
-  phones: [
-    { at: [2.72, 0.972, 3.2], turn: [-0.08, -0.14, 0], scale: 1.15 },
-    { at: [3.66, 0.972, 2.4], turn: [-0.08, -0.32, 0], scale: 1.15 },
-    { at: [4.5, 0.972, 1.6], turn: [-0.08, -0.48, 0], scale: 1.15 },
-  ] as Pose['phones'],
+/** Two steps going up. */
+const STEPS: RibbonShape = {
+  parts: [2.3, 1.45, 2.1, 1.75],
+  bends: [-HALF / 2, HALF / 2, -HALF / 2],
+  radii: [0.2, 0.2, 0.2],
+  width: 3.1,
+  thickness: 0.09,
+  lean: 0,
+  start: HALF / 2,
+  x: 0,
+  y: 0.05,
+  z: 2.4,
 };
 
-export function poses(tall: boolean): Pose[] {
-  return [
-    {
+/** Folded to and fro, standing like a paper screen. */
+const ZIGZAG: RibbonShape = {
+  parts: [3, 3, 3, 3],
+  bends: [HALF * 0.78, -HALF * 0.78, HALF * 0.78],
+  radii: [0.16, 0.16, 0.16],
+  width: 2.5,
+  thickness: 0.09,
+  lean: 0,
+  start: HALF * 0.11,
+  x: 0,
+  y: 0.05,
+  z: 2.4,
+};
+
+const gone: LaptopPose = { at: [-13, 0.02, 3], turn: [0, 0.9, 0], scale: 0.98, lid: 0.05 };
+/** Height of a standing phone of this size, so that it touches the floor. */
+const stand = (scale: number) => 0.09 + 0.845 * scale;
+const phone = (x: number, z: number, turn: number, scale: number): DevicePose => ({ at: [x, stand(scale), z], turn: [-0.06, turn, 0], scale });
+
+const HERO: Screens = ['gymverse-home', 'nearchat-chat', 'plania-home', 'clocked-today-dark'];
+
+/** All pictures of the page, by the name in `data-scene`. */
+export function poses(tall: boolean): Record<string, Pose> {
+  // Beside text the backdrop moves away from it, so no word stands on its edge.
+  const aside = (shape: RibbonShape, x: number): RibbonShape => (tall ? shape : { ...shape, x });
+  return {
+    hero: {
+      screens: HERO,
       from: [-0.2, 1, 18],
       look: [0.72, 1.92, 0],
       box: [9.5, 5.3],
       ribbon: LOGO,
       bar: 1,
-      ...heroDevices,
+      laptop: { at: [-1.6, 0.02, 2.9], turn: [0, 0.3, 0], scale: 0.94, lid: 1.88 },
+      phones: [
+        { at: [2.72, 0.972, 3.2], turn: [-0.08, -0.14, 0], scale: 1.15 },
+        { at: [3.66, 0.972, 2.4], turn: [-0.08, -0.32, 0], scale: 1.15 },
+        { at: [4.5, 0.972, 1.6], turn: [-0.08, -0.48, 0], scale: 1.15 },
+      ],
     },
-    {
+    chat: {
+      screens: ['chat-chat', 'chat-phone-chats', 'plania-home', 'clocked-today-dark'],
       from: [3.2, 1.6, 10.6],
       look: [0.05, 1.05, 0.6],
       box: [4.5, 3.2],
@@ -111,7 +144,8 @@ export function poses(tall: boolean): Pose[] {
       laptop: { at: [-0.15, 0.09, 0.5], turn: [0, 0.12, 0], scale: 1.06, lid: 1.9 },
       phones: [{ at: [1.75, 0.94, 1.65], turn: [-0.1, -0.06, 0], scale: 1.02 }, away, away],
     },
-    {
+    'chat-play': {
+      screens: ['chat-play', 'chat-phone-chat', 'plania-home', 'clocked-today-dark'],
       from: [-1.5, 1.25, 9.6],
       look: [tall ? 0.1 : -0.3, 1.1, 0.6],
       box: [tall ? 4.1 : 4.9, 3.2],
@@ -120,7 +154,8 @@ export function poses(tall: boolean): Pose[] {
       laptop: { at: [0.05, 0.09, 0.4], turn: [0, -0.08, 0], scale: 1.12, lid: 1.94 },
       phones: [tall ? awayLeft : { at: [-2.0, 0.965, 1.75], turn: [-0.08, 0.3, 0], scale: 1.05 }, away, away],
     },
-    {
+    'chat-calls': {
+      screens: ['chat-chat-dark', 'chat-phone-call', 'plania-home', 'clocked-today-dark'],
       from: [0.9, 0.7, 9.2],
       look: [-0.42, 1.2, 0.6],
       box: [4.5, 3.2],
@@ -129,14 +164,115 @@ export function poses(tall: boolean): Pose[] {
       laptop: { at: [-0.75, 0.09, -0.35], turn: [0, 0.34, 0], scale: 1.06, lid: 1.9 },
       phones: [{ at: [1.0, 1.225, 2.1], turn: [-0.05, -0.3, 0], scale: 1.36 }, away, away],
     },
-    {
+    gym: {
+      screens: ['gymverse-home', 'gymverse-phone-home', 'plania-home', 'clocked-today-dark'],
+      from: [2.4, 1.3, 10.2],
+      look: [0.1, 1.05, 0.6],
+      box: [4.6, 3.1],
+      ribbon: STUDIO,
+      bar: 0,
+      laptop: { at: [-0.1, 0.09, 0.4], turn: [0, 0.1, 0], scale: 1.1, lid: 1.92 },
+      phones: [{ at: [1.85, 0.95, 1.6], turn: [-0.08, -0.1, 0], scale: 1.02 }, away, away],
+    },
+    'gym-train': {
+      screens: ['gymverse-plate-calculator', 'gymverse-phone-dashboard', 'plania-home', 'clocked-today-dark'],
+      from: [-0.9, 0.9, 9],
+      look: [0.4, 1.12, 0.6],
+      box: [4.6, 3.1],
+      ribbon: aside(STUDIO, 1),
+      bar: 0,
+      laptop: { at: [0.72, 0.09, -0.3], turn: [0, -0.3, 0], scale: 1.08, lid: 1.9 },
+      phones: [{ at: [-1.0, 1.2, 2.0], turn: [-0.05, 0.26, 0], scale: 1.32 }, away, away],
+    },
+    'gym-run': {
+      screens: ['gymverse-admin', 'gymverse-phone-dashboard', 'plania-home', 'clocked-today-dark'],
+      from: [1.6, 2.3, 9.6],
+      look: [0, 1.0, 0.6],
+      box: [3.9, 3],
+      ribbon: aside(STUDIO, 0.35),
+      bar: 0,
+      laptop: { at: [0, 0.09, 0.5], turn: [0, 0.06, 0], scale: 1.16, lid: 1.95 },
+      phones: [awayLeft, away, away],
+    },
+    apps: {
+      screens: ['relay-laptop', 'gymdesk-home', 'autopilot-rules-dark', 'plania-home'],
+      from: [-2.6, 1.2, 10],
+      look: [0.05, 1.1, 0.6],
+      box: [4.7, 3],
+      ribbon: aside(STUDIO, 1.25),
+      bar: 0,
+      laptop: gone,
+      phones: [phone(-1.35, 1.9, 0.12, 1.22), phone(0.05, 1.0, 0.12, 1.22), phone(1.45, 0.1, 0.12, 1.22)],
+    },
+    nearchat: {
+      screens: ['relay-laptop', 'nearchat-chats', 'nearchat-group', 'nearchat-sos'],
+      from: [0.7, 0.9, 9.6],
+      look: [0, 1.15, 0.6],
+      box: [4.6, 3],
+      ribbon: BACKDROP,
+      bar: 0,
+      laptop: gone,
+      phones: [phone(-1.4, 0.7, 0.34, 1.16), phone(0, 1.6, 0.04, 1.3), phone(1.26, 0.7, -0.28, 1.16)],
+    },
+    relay: {
+      screens: ['relay-laptop', 'relay-receiving', 'nearchat-group', 'nearchat-sos'],
+      from: [-1.9, 1.3, 10],
+      look: [-0.1, 1.05, 0.6],
+      box: [4.6, 3.1],
+      ribbon: aside(BACKDROP, 1.05),
+      bar: 0,
+      laptop: { at: [0.35, 0.09, 0.2], turn: [0, -0.16, 0], scale: 1.08, lid: 1.92 },
+      phones: [phone(-1.45, 1.8, 0.16, 1.14), away, away],
+    },
+    gymdesk: {
+      screens: ['relay-laptop', 'gymdesk-member', 'gymdesk-reminders', 'gymdesk-analytics-dark'],
+      from: [2.6, 1.1, 9.8],
+      look: [0, 1.12, 0.6],
+      box: [4.7, 3],
+      ribbon: STUDIO,
+      bar: 0,
+      laptop: gone,
+      phones: [phone(-1.45, 0.1, -0.1, 1.22), phone(-0.05, 1.0, -0.1, 1.22), phone(1.35, 1.9, -0.1, 1.22)],
+    },
+    more: {
+      screens: ['relay-laptop', 'plania-home', 'plania-calendar', 'plania-tasks-dark'],
+      from: [-0.5, 0.9, 9.6],
+      look: [0, 1.15, 0.6],
+      box: [4.6, 3],
+      ribbon: aside(BACKDROP, 0.5),
+      bar: 0,
+      laptop: gone,
+      phones: [phone(0, 1.6, 0, 1.3), phone(-1.32, 0.7, 0.3, 1.16), phone(1.42, 0.7, -0.3, 1.16)],
+    },
+    experience: {
+      screens: HERO,
+      from: [-7.5, 4.6, 12],
+      look: [0, 1.75, 0],
+      box: [6.6, 5.6],
+      ribbon: STEPS,
+      bar: 0,
+      laptop: gone,
+      phones: [awayLeft, away, away],
+    },
+    skills: {
+      screens: HERO,
+      from: [12, 3.4, 9],
+      look: [0, 1.4, 0],
+      box: [6.6, 4.6],
+      ribbon: ZIGZAG,
+      bar: 0,
+      laptop: gone,
+      phones: [awayLeft, away, away],
+    },
+    contact: {
+      screens: HERO,
       from: [1.3, 0.4, 19],
       look: [0.1, 2.1, 0],
       box: [8.4, 5],
       ribbon: LOGO,
       bar: 1,
-      laptop: { at: [-13, 0.02, 3], turn: [0, 0.9, 0], scale: 0.98, lid: 0.05 },
+      laptop: gone,
       phones: [away, away, awayLeft],
     },
-  ];
+  };
 }

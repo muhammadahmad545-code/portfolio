@@ -1,6 +1,6 @@
 import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Shape, Vector3 } from 'three';
 import { Laptop, loadScreen, Phone } from './devices';
-import { LOOSE, poses, SCREENS, type Area, type DevicePose, type Pose } from './poses';
+import { LOOSE, poses, type Area, type DevicePose, type Pose, type Screens } from './poses';
 import { Ribbon, type RibbonShape } from './ribbon';
 import { Studio, type Light } from './studio';
 
@@ -41,9 +41,13 @@ function fit(pose: Pose, area: Area, w: number, h: number, fov: number): View {
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;
+  /** Names of the pictures in the order of the page. */
+  scenes: string[];
   light: Light;
   /** Play the opening, where the strip folds into the logo. */
   opening: boolean;
+  /** Change without turning, for visitors who asked for less motion. */
+  calm: () => boolean;
   onReady?: () => void;
 }
 
@@ -66,6 +70,13 @@ export class Stage {
   private frame = 0;
   private last = 0;
   private shown: string[] = [];
+  /** Phone screens the visitor picked, by scene. */
+  private readonly picked = new Map<string, [string, string, string]>();
+  /** Phones that turn round once to show another screen: 0 is the start, 1 the end. */
+  private readonly turns = [1, 1, 1];
+  /** The opening is over, so there is time to load more. */
+  private ready = false;
+  private readonly loaded = new Set<number>();
   private readonly eye = new Vector3();
   /** Time of each drawn frame in milliseconds, for measuring. */
   readonly times: number[] = [];
@@ -104,16 +115,59 @@ export class Stage {
     await this.studio.renderer.compileAsync(this.studio.scene, this.studio.camera);
     this.wake();
     this.options.onReady?.();
-    const rest = () => void Promise.all(SCREENS.map((_, i) => this.load(i)));
-    if ('requestIdleCallback' in window) requestIdleCallback(rest, { timeout: 2500 });
-    else setTimeout(rest, 800);
+    setTimeout(() => this.rest(), this.open < 1 ? 2400 : 300);
+  }
+
+  private rest(): void {
+    this.ready = true;
+    this.near();
+    // With room to spare, get the rest ready too, one scene at a time while nothing else happens.
+    if (this.options.canvas.clientWidth < 800 || !('requestIdleCallback' in window)) return;
+    let i = 0;
+    const next = () => {
+      if (i < this.list.length) void this.load(i++).then(() => requestIdleCallback(next, { timeout: 1500 }));
+    };
+    requestIdleCallback(next);
+  }
+
+  private screensOf(i: number): Screens {
+    const name = this.options.scenes[i]!;
+    const screens = this.list[i]!.screens;
+    const own = this.picked.get(name);
+    return own ? [screens[0], ...own] : screens;
   }
 
   private async load(i: number): Promise<void> {
+    if (!this.list[i] || this.loaded.has(i)) return;
+    this.loaded.add(i);
+    await this.fetch(this.screensOf(i));
+  }
+
+  private async fetch(names: string[]): Promise<void> {
     const a = this.studio.renderer.capabilities.getMaxAnisotropy();
-    const all = await Promise.all(SCREENS[i]!.map((n) => loadScreen(`/screens/${n}.webp`, a)));
+    const all = await Promise.all(names.map((n) => loadScreen(`/screens/${n}.webp`, a)));
     // Send pictures to the graphics chip now, so scrolling does not wait for them.
-    for (const t of all) this.studio.renderer.initTexture(t);
+    // One for each drawn frame, so none of them takes long.
+    for (const t of all) {
+      if (this.ready) await new Promise(requestAnimationFrame);
+      this.studio.renderer.initTexture(t);
+    }
+  }
+
+  /** Get the pictures around the current place ready. */
+  private near(): void {
+    if (!this.ready) return;
+    const i = Math.round(this.goal);
+    for (const n of [i, i + 1, i - 1, i + 2]) void this.load(n);
+  }
+
+  /** Show other screens on the three phones of one scene. */
+  async pick(scene: string, screens: [string, string, string]): Promise<void> {
+    await this.fetch(screens);
+    this.picked.set(scene, screens);
+    const here = this.options.scenes[Math.round(this.at)] === scene;
+    if (here && !this.options.calm()) this.turns.forEach((_, i) => (this.turns[i] = -i * 0.16));
+    this.wake();
   }
 
   /** `areas` holds the free space of the page for each pose. */
@@ -126,7 +180,8 @@ export class Stage {
     renderer.setPixelRatio(Math.min(devicePixelRatio, limit));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    this.list = poses(tall);
+    const all = poses(tall);
+    this.list = this.options.scenes.map((name) => all[name]!);
     this.views = this.list.map((pose, i) => fit(pose, areas[i]!, w, h, camera.fov));
     this.wake();
   }
@@ -135,6 +190,7 @@ export class Stage {
   go(position: number): void {
     if (position === this.goal) return;
     this.goal = position;
+    this.near();
     this.wake();
   }
 
@@ -171,8 +227,10 @@ export class Stage {
       this.lightLeft -= dt * 0.9;
     }
 
+    this.turns.forEach((v, i) => (this.turns[i] = Math.min(1, v + dt / 0.95)));
+
     const still =
-      Math.abs(this.at - this.goal) < 0.0004 && Math.abs(p.x - p.gx) < 0.001 && Math.abs(p.y - p.gy) < 0.001 && this.open >= 1 && this.lightLeft <= 0;
+      Math.abs(this.at - this.goal) < 0.0004 && Math.abs(p.x - p.gx) < 0.001 && Math.abs(p.y - p.gy) < 0.001 && this.open >= 1 && this.lightLeft <= 0 && this.turns.every((v) => v >= 1);
     if (still) this.at = this.goal;
     this.draw();
     this.frame = still ? 0 : requestAnimationFrame(this.tick);
@@ -197,17 +255,22 @@ export class Stage {
     this.bar.scale.set(1, bar || 0.001, 1);
 
     // The screens change while the lid is nearly closed or the devices turn.
-    this.screens(raw < 0.5 ? from : to);
+    const before = this.screensOf(from);
+    const after = this.screensOf(to);
+    this.screens(raw < 0.5 ? before : after);
 
     const arrive = (i: number) => outCubic(MathUtils.clamp((this.open - 0.3 - i * 0.09) / 0.42, 0, 1));
     const lp = this.laptop;
     place(lp, a.laptop, b.laptop, t, arrive(0));
     lp.visible = lp.position.x > -11;
     // Between two different websites the laptop closes and opens again.
-    const swap = SCREENS[from]![0].split('-')[0] !== SCREENS[to]![0].split('-')[0] ? Math.sin(raw * Math.PI) ** 0.8 : 0;
+    const swap = before[0].split('-')[0] !== after[0].split('-')[0] ? Math.sin(raw * Math.PI) ** 0.8 : 0;
     lp.open(mix(a.laptop.lid, b.laptop.lid, t) * (1 - swap * 0.97) * mix(0.03, 1, ease(MathUtils.clamp((this.open - 0.55) / 0.45, 0, 1))));
     this.phones.forEach((phone, i) => {
       place(phone, a.phones[i]!, b.phones[i]!, t, arrive(i + 1));
+      // A phone turns round once, and its screen changes while its back is in view.
+      if (before[i + 1] !== after[i + 1]) phone.rotation.y += t * Math.PI * 2;
+      phone.rotation.y += ease(Math.max(0, this.turns[i]!)) * Math.PI * 2;
       phone.visible = Math.abs(phone.position.x) < 7.2;
     });
 
@@ -224,12 +287,11 @@ export class Stage {
     this.studio.render();
   }
 
-  private screens(i: number): void {
-    const names = SCREENS[i]!;
+  private screens(names: Screens): void {
     const a = this.studio.renderer.capabilities.getMaxAnisotropy();
     const targets = [this.laptop, ...this.phones];
     names.forEach((name, n) => {
-      if (this.shown[n] === name) return;
+      if (this.shown[n] === name || (n > 0 && this.turns[n - 1]! < 0.5)) return;
       this.shown[n] = name;
       void loadScreen(`/screens/${name}.webp`, a).then((tex) => {
         if (this.shown[n] !== name) return;

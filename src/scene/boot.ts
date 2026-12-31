@@ -13,27 +13,26 @@ export function boot(): void {
     const root = document.documentElement;
     const stage = new Stage({
       canvas,
+      scenes: parts.map((p) => p.dataset.scene!),
+      calm: () => calm.matches,
       light: root.dataset.light as Light,
       opening: !calm.matches && scrollY < innerHeight * 0.5,
       onReady: () => canvas.classList.add('on'),
     });
     Object.assign(window, { stage });
 
-    let centres: number[] = [];
+    let stops: number[] = [];
     const measure = () => {
-      centres = parts.map((p) => {
-        const r = p.getBoundingClientRect();
-        return r.top + scrollY + r.height / 2;
-      });
       const tall = matchMedia('(max-aspect-ratio: 85/100)').matches;
-      stage.resize(parts.map((part, i) => freeArea(part, i, tall)), tall);
+      stops = parts.map((part, i) => (i ? stop(part, tall) : 0));
+      stage.resize(parts.map((part, i) => freeArea(part, scrollY - stops[i]!, tall)), tall);
       follow();
     };
     const follow = () => {
-      const y = scrollY + innerHeight / 2;
+      const y = scrollY;
       let i = 0;
-      while (i < centres.length - 2 && y > centres[i + 1]!) i++;
-      const t = Math.min(1, Math.max(0, (y - centres[i]!) / (centres[i + 1]! - centres[i]!)));
+      while (i < stops.length - 2 && y > stops[i + 1]!) i++;
+      const t = Math.min(1, Math.max(0, (y - stops[i]!) / (stops[i + 1]! - stops[i]!)));
       // Each picture holds still for a moment before it moves on.
       const held = Math.min(1, Math.max(0, (t - 0.12) / 0.76));
       stage.go(i + (calm.matches ? Math.round(held) : held));
@@ -52,6 +51,11 @@ export function boot(): void {
       wait = window.setTimeout(measure, 80);
     });
     addEventListener('light', (e) => stage.light((e as CustomEvent<Light>).detail));
+    for (const input of document.querySelectorAll<HTMLInputElement>('input[data-screens]')) {
+      const show = () => void stage.pick('more', input.dataset.screens!.split(' ') as [string, string, string]);
+      input.addEventListener('change', show);
+      if (input.checked) show();
+    }
     if (matchMedia('(hover: hover)').matches) {
       addEventListener('pointermove', (e) => {
         if (!calm.matches) stage.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
@@ -63,11 +67,17 @@ export function boot(): void {
   requestAnimationFrame(() => setTimeout(() => void begin(), 0));
 }
 
-/** The space beside the text (or above it on a phone) while this part is in the middle of the window. */
-function freeArea(part: HTMLElement, index: number, tall: boolean): Area {
+/** The scroll position at which a visitor reads this part. */
+function stop(part: HTMLElement, tall: boolean): number {
   const box = part.getBoundingClientRect();
-  // How far the part moves until it is where the visitor reads it.
-  const move = index === 0 ? scrollY : innerHeight / 2 - (box.top + box.height / 2);
+  const most = document.documentElement.scrollHeight - innerHeight;
+  // On an upright screen the text starts just below the middle, under its picture.
+  const at = tall ? part.querySelector('.text')!.getBoundingClientRect().top - innerHeight * 0.525 : box.top + box.height / 2 - innerHeight / 2;
+  return Math.min(most, at + scrollY);
+}
+
+/** The space beside the text (or above it on a phone). `move` is how far the part still moves until it is read. */
+function freeArea(part: HTMLElement, move: number, tall: boolean): Area {
   const text = part.querySelector('.text, .intro')!.getBoundingClientRect();
   const title = part.querySelector('h1')?.getBoundingClientRect();
   const header = document.querySelector('.top')!.getBoundingClientRect();
@@ -75,7 +85,7 @@ function freeArea(part: HTMLElement, index: number, tall: boolean): Area {
   const h = innerHeight;
   const rim = Math.min(w, h) * 0.025;
   const top = title ? title.bottom + move : header.bottom;
-  if (tall) return { left: rim, top, width: w - rim * 2, height: Math.max(h * 0.2, text.top + move - rim * 2 - top) };
+  if (tall) return { left: rim, top, width: w - rim * 2, height: Math.max(h * 0.2, text.top + move - h * 0.055 - top) };
   let right = text.right;
   for (const link of part.querySelectorAll('.actions a')) right = Math.max(right, link.getBoundingClientRect().right);
   const left = right + rim * 1.5;

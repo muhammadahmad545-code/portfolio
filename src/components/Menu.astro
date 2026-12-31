@@ -1,0 +1,61 @@
+---
+const links = [
+  { to: 'chat', name: 'Work' },
+  { to: 'apps', name: 'Apps' },
+  { to: 'experience', name: 'Experience' },
+  { to: 'contact', name: 'Contact' },
+];
+---
+<nav aria-label="Parts of this page">
+  <button type="button" popovertarget="menu" title="Go to a part of this page">Menu</button>
+  <ul id="menu" popover>
+    {links.map((l) => <li><a href={`#${l.to}`}>{l.name}</a></li>)}
+  </ul>
+</nav>
+
+<style>
+  nav { background: var(--panel); border-radius: 10px; backdrop-filter: blur(10px); display: flex; }
+  button { display: none; font: inherit; font-weight: 550; font-size: 0.95rem; color: var(--ink); background: none; border: 0; padding: 0.55rem 0.85rem; cursor: pointer; }
+  ul { list-style: none; margin: 0; padding: 0 0.35rem; }
+  a { display: block; padding: 0.6rem 0.65rem 0.5rem; font-weight: 550; font-size: 0.95rem; color: var(--soft); text-decoration: none; border-bottom: 2px solid transparent; transition: color 0.2s; }
+  a:hover { color: var(--ink); }
+
+  @media (min-width: 45rem) {
+    /* Enough room: the links stand next to each other. */
+    ul { display: flex; position: static; border: 0; background: none; color: inherit; width: auto; height: auto; overflow: visible; }
+    a[aria-current] { color: var(--ink); border-color: currentColor; }
+  }
+  @media (max-width: 23rem) { button { padding-inline: 0.55rem; font-size: 0.86rem; } }
+  @media (max-width: 44.99rem) {
+    button { display: block; }
+    ul { position: fixed; inset: 4.6rem var(--gutter) auto; width: auto; height: auto; border: 0; border-radius: 14px; padding: 0.5rem; background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgb(0 0 0 / 0.28); }
+    ul::backdrop { background: rgb(10 6 14 / 0.35); }
+    a { font-size: 1.35rem; font-weight: 700; color: var(--ink); padding: 0.75rem 0.9rem; border-radius: 10px; }
+    a[aria-current] { background: var(--panel); }
+  }
+</style>
+
+<script>
+  const menu = document.querySelector<HTMLElement>('#menu')!;
+  const links = [...menu.querySelectorAll('a')];
+  menu.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a') && menu.matches(':popover-open')) menu.hidePopover();
+  });
+
+  // Mark the part that is in the middle of the window.
+  const parts = [...document.querySelectorAll<HTMLElement>('main > *')];
+  const inView = new IntersectionObserver((all) => {
+    for (const e of all) {
+      if (!e.isIntersecting) continue;
+      const at = parts.indexOf(e.target as HTMLElement);
+      // A part without its own link belongs to the last link before it.
+      const past = parts.slice(0, at + 1).map((p) => `#${p.id}`);
+      const now = links.findLast((a) => past.includes(a.hash));
+      for (const a of links) {
+        if (a === now) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      }
+    }
+  }, { rootMargin: '-50% 0px -50% 0px' });
+  for (const p of parts) inView.observe(p);
+</script>

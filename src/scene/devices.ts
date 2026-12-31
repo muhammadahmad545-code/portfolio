@@ -1,6 +1,7 @@
 import {
+  ImageBitmapLoader,
   BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, ExtrudeGeometry, Group, LinearFilter, LinearMipmapLinearFilter,
-  MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, SRGBColorSpace, Texture, TextureLoader,
+  MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, SRGBColorSpace, Texture,
 } from 'three';
 
 /** One rounded rectangle, centred on 0,0. */
@@ -41,14 +42,19 @@ function panel(w: number, h: number, r: number): ShapeGeometry {
   return g;
 }
 
-const loader = new TextureLoader();
+const loader = new ImageBitmapLoader();
+// Pictures are unpacked outside the main thread, so scrolling stays smooth.
+loader.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 const cache = new Map<string, Promise<Texture>>();
 
 /** The picture is fitted by width. What does not fit in height is cut at the bottom. */
 export function loadScreen(url: string, maxAnisotropy: number): Promise<Texture> {
   let t = cache.get(url);
   if (!t) {
-    t = loader.loadAsync(url).then((tex) => {
+    t = loader.loadAsync(url).then((image) => {
+      const tex = new Texture(image);
+      tex.flipY = false;
+      tex.needsUpdate = true;
       tex.colorSpace = SRGBColorSpace;
       tex.anisotropy = maxAnisotropy;
       tex.minFilter = LinearMipmapLinearFilter;

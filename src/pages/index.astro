@@ -1,6 +1,8 @@
 ---
 import LightSwitch from '../components/LightSwitch.astro';
+import Menu from '../components/Menu.astro';
 import Page from '../layouts/Page.astro';
+import { apps } from '../apps';
 const email = 'ahmadshafaqat545@gmail.com';
 const github = 'https://github.com/muhammadahmad545-code';
 const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
@@ -13,11 +15,11 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 
   <header class="top">
     <a class="brand" href="#main" title="Back to the top"><img src="/logo.svg" alt="Muhammad Ahmad, back to the top" width="54" height="30" /></a>
-    <LightSwitch />
+    <div class="tools"><Menu /><LightSwitch /></div>
   </header>
 
   <main id="main">
-    <section class="hero" data-scene="0">
+    <section class="hero" data-scene="hero">
       <h1><span>Muhammad</span> <span>Ahmad</span></h1>
       <div class="intro">
         <p class="role">Full Stack Web and Mobile Engineer</p>
@@ -31,7 +33,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
     </section>
 
     <section id="chat" aria-labelledby="chat-title">
-      <div class="step" data-scene="1">
+      <div class="step" data-scene="chat">
         <div class="text">
           <h2 id="chat-title">Realtime Chat</h2>
           <p>A complete chat for the browser and the phone: groups, direct messages, polls, events and shared lists. Everything appears at once for everyone.</p>
@@ -42,13 +44,13 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           </p>
         </div>
       </div>
-      <div class="step" data-scene="2">
+      <div class="step" data-scene="chat-play">
         <div class="text">
           <h3>Play a game, split a bill</h3>
           <p>Four in a row runs right inside the conversation, and the server checks every move. Write down who paid for dinner and the app works out who owes what.</p>
         </div>
       </div>
-      <div class="step" data-scene="3">
+      <div class="step" data-scene="chat-calls">
         <div class="text">
           <h3>Voice and video calls</h3>
           <p>The server only introduces the two people. Sound and picture then go straight from one browser to the other.</p>
@@ -57,7 +59,128 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
       </div>
     </section>
 
-    <section class="step end" data-scene="4" aria-labelledby="end-title">
+    <section id="gymverse" aria-labelledby="gym-title">
+      <div class="step" data-scene="gym">
+        <div class="text">
+          <h2 id="gym-title">GymVerse</h2>
+          <p>A complete website for a gym. Members follow training programs, trainers write them, and the owner runs everything from one place. It is a demo project, so try every part of it.</p>
+          <p class="actions">
+            <a class="button" href="https://the-gymverse.vercel.app">Open it live</a>
+            <a href={`${github}/gymverse`}>See the code</a>
+          </p>
+        </div>
+      </div>
+      <div class="step" data-scene="gym-train">
+        <div class="text">
+          <h3>Help during the training</h3>
+          <p>Choose a weight and see which plates go on the bar. Tick off each set, and the rest timer starts by itself.</p>
+        </div>
+      </div>
+      <div class="step" data-scene="gym-run">
+        <div class="text">
+          <h3>The gym in one place</h3>
+          <p>Who paid, whose membership ends soon, which trainer is waiting for approval: the owner sees it all and can act on it.</p>
+          <p class="made">Built with Angular, Node.js, Express, MongoDB and Three.js. More than 140 automated tests.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="apps" aria-labelledby="apps-title">
+      <div class="step" data-scene="apps">
+        <div class="text">
+          <h2 id="apps-title">Eight Android apps</h2>
+          <p>All free. None of them needs an account, and your data stays on your phone.</p>
+        </div>
+      </div>
+      <div class="step" data-scene="nearchat">
+        <div class="text">
+          <h3>Nearchat</h3>
+          <p>Chat and call without internet. Messages travel from phone to phone over Bluetooth and Wi-Fi until they reach your friend, and nobody on the way can read them.</p>
+          <p class="made">Built with Kotlin and Jetpack Compose.</p>
+          <p class="actions">
+            <a class="button" href={`${github}/nearchat/releases/latest`}>Get the app</a>
+            <a href={`${github}/nearchat`}>See the code</a>
+          </p>
+        </div>
+      </div>
+      <div class="step" data-scene="relay">
+        <div class="text">
+          <h3>Relay</h3>
+          <p>Send files from your phone to any laptop or phone nearby. The laptop needs only a browser, and a broken connection continues where it stopped.</p>
+          <p class="made">Built with React Native and Kotlin.</p>
+          <p class="actions">
+            <a class="button" href={`${github}/relay/releases/latest`}>Get the app</a>
+            <a href={`${github}/relay`}>See the code</a>
+          </p>
+        </div>
+      </div>
+      <div class="step" data-scene="gymdesk">
+        <div class="text">
+          <h3>Gymdesk</h3>
+          <p>Made for a gym owner. It keeps members, fees and visits, and writes the payment reminders in English or Urdu.</p>
+          <p class="made">Built with Flutter.</p>
+          <p class="actions">
+            <a class="button" href={`${github}/gymdesk/releases/latest`}>Get the app</a>
+            <a href={`${github}/gymdesk`}>See the code</a>
+          </p>
+        </div>
+      </div>
+      <div class="step" data-scene="more">
+        <div class="text more">
+          <h3>Five more apps</h3>
+          <fieldset class="pick">
+            <legend>Choose an app</legend>
+            {apps.map((a, i) => (
+              <label>
+                <input type="radio" name="app" value={a.id} data-screens={a.screens.join(' ')} checked={i === 0} />
+                <span>{a.name}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div class="cards">
+            {apps.map((a) => (
+              <article data-app={a.id}>
+                <h4>{a.what}</h4>
+                <p>{a.text}</p>
+                <p class="made">Built with {a.made}.</p>
+                <p class="actions">
+                  <a class="button" href={`${github}/${a.id}/releases/latest`} aria-label={`Get ${a.name}`}>Get the app</a>
+                  <a href={`${github}/${a.id}`} aria-label={`See the code of ${a.name}`}>See the code</a>
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="experience" class="step" data-scene="experience" aria-labelledby="experience-title">
+      <div class="text">
+        <h2 id="experience-title">Experience</h2>
+        <h3 class="small">Associate Software Engineer</h3>
+        <p class="when">DocNow EHR, Lahore. July 2025 to today.</p>
+        <p>I build parts of a system that keeps patient records: billing, appointments, doctors’ notes and patient lists. I make the screens in Angular, the server behind them in Node.js, and the MongoDB database.</p>
+        <h3 class="small">BS Software Engineering</h3>
+        <p class="when">PUCIT, University of the Punjab. Graduated June 2025, CGPA 3.60.</p>
+        <p>In the final year, our team built a doctor appointment system that uses AI.</p>
+      </div>
+    </section>
+
+    <section id="skills" class="step" data-scene="skills" aria-labelledby="skills-title">
+      <div class="text">
+        <h2 id="skills-title">What I work with</h2>
+        <dl>
+          <dt>Websites</dt><dd>Angular, React, Tailwind CSS</dd>
+          <dt>Servers</dt><dd>Node.js, Express, NestJS, ASP.NET Core</dd>
+          <dt>Phone apps</dt><dd>React Native, Flutter, Jetpack Compose</dd>
+          <dt>Databases</dt><dd>MongoDB, SQL Server, MySQL, SQLite</dd>
+          <dt>Languages</dt><dd>TypeScript, JavaScript, C#, Kotlin, Dart, SQL, C++</dd>
+          <dt>Testing</dt><dd>Playwright, Jest, GitHub Actions</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="contact" class="step end" data-scene="contact" aria-labelledby="end-title">
       <div class="text">
         <h2 id="end-title">Let’s work together</h2>
         <p>I live in Lahore, Pakistan. Write to me about a job or a project.</p>
@@ -78,7 +201,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 
   .top { position: fixed; z-index: 5; inset: 0 0 auto; padding: 1.1rem var(--gutter); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
   .top > :global(*) { pointer-events: auto; }
-  .brand { display: block; padding: 0.4rem 0; }
+  .brand { display: flex; align-items: center; padding: 0.35rem 0.6rem; margin-left: -0.6rem; border-radius: 10px; background: var(--panel); backdrop-filter: blur(10px); }
   .brand img { display: block; }
 
   .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(5rem, 11svh, 7.5rem) var(--gutter) clamp(1.5rem, 5svh, 3rem); }
@@ -101,7 +224,38 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   .text p:not(.actions) { margin-top: 1rem; font-size: 1.125rem; }
   .text .made { color: var(--soft); }
   .end { min-height: 100svh; }
+  /* A menu link stops where the part is in the middle of the window. */
+  section[id] { scroll-margin-top: -12.5svh; }
+  section.end { scroll-margin-top: 0; }
+
+  .tools { display: flex; gap: 0.6rem; align-items: stretch; }
+  .small { font-size: 1.3rem; font-stretch: 100%; letter-spacing: -0.01em; margin-top: 1.7rem; }
+  .text .when { color: var(--soft); margin-top: 0.25rem; font-size: 1rem; }
+  .text .when + p { margin-top: 0.6rem; }
+  dl { margin: 1.4rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem 1.3rem; }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+
+  .pick { border: 0; margin: 1.2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .pick legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pick label { position: relative; cursor: pointer; }
+  .pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .pick span { display: block; padding: 0.55rem 0.9rem; border-radius: 10px; font-weight: 600; background: var(--panel); transition: background-color 0.2s, color 0.2s; }
+  .pick label:hover span { box-shadow: inset 0 0 0 2px var(--line); }
+  .pick input:checked + span { background: var(--button); color: var(--on-button); }
+  .pick input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 3px; }
+  /* All cards share one place, so nothing jumps when another app is chosen. */
+  .cards { display: grid; margin-top: 1.4rem; }
+  .cards article { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.35s ease; }
+  h4 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+  .cards h4 + p { margin-top: 0.4rem; }
   .text .mail { font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+
+  .more:has([value='plania']:checked) [data-app='plania'],
+  .more:has([value='clocked']:checked) [data-app='clocked'],
+  .more:has([value='autopilot']:checked) [data-app='autopilot'],
+  .more:has([value='notivault']:checked) [data-app='notivault'],
+  .more:has([value='scanly']:checked) [data-app='scanly'] { visibility: visible; opacity: 1; }
 
   /* Upright screens: the picture is above, the text below it. */
   @media (max-aspect-ratio: 85/100) {
@@ -112,15 +266,32 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
     .step { align-items: flex-start; padding-top: 65svh; padding-bottom: 14svh; }
     .end { min-height: 125svh; }
     .text { width: 100%; max-width: 36rem; }
+    .top { align-items: stretch; }
+    .brand { margin-left: 0; }
+  }
+
+  @media (max-width: 23rem) {
+    .top { padding-inline: 0.6rem; }
+    .tools { gap: 0.35rem; }
+    .brand { padding-inline: 0.4rem; }
+    .brand img { width: 40px; height: auto; }
   }
 
   /* A phone held sideways: everything a little closer together. */
   @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
     .hero { padding-top: 4.5rem; padding-bottom: 1rem; }
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 13.5); }
+    .step { padding-top: 3.6rem; }
+    .text { width: 43vw; }
+    #experience .text p { font-size: 0.86rem; margin-top: 0.3rem; }
     .about { display: none; }
     .actions { margin-top: 0.9rem; gap: 0.6rem 1.1rem; }
     .button { padding: 0.65rem 1rem; }
+    h3.small, h4 { font-size: 1.05rem; margin-top: 0.8rem; }
+    dl { font-size: 0.9rem; gap: 0.3rem 1rem; margin-top: 0.7rem; }
+    .pick { margin-top: 0.7rem; }
+    .pick span { padding: 0.35rem 0.6rem; font-size: 0.9rem; }
+    .cards { margin-top: 0.4rem; }
     h2, h3 { font-size: 1.6rem; }
     .text p:not(.actions) { font-size: 0.95rem; line-height: 1.4; margin-top: 0.6rem; }
   }

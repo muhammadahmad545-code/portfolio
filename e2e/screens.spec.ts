@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { apps } from '../src/apps';
+import { poses } from '../src/scene/poses';
 
 const sizes = [
   [320, 568], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768],
@@ -13,7 +15,7 @@ for (const [width, height] of sizes) {
     const wrong = await page.evaluate(() => {
       const out: string[] = [];
       if (document.documentElement.scrollWidth > innerWidth) out.push('the page is wider than the screen');
-      for (const el of document.querySelectorAll('h1 span, h2, h3, main p, main a, header a, .lights')) {
+      for (const el of document.querySelectorAll('h1 span, h2, h3, h4, dd, main p, main a, header a, header button, .lights, .pick label')) {
         const r = el.getBoundingClientRect();
         if (r.width && (r.left < 0 || r.right > innerWidth + 1)) out.push(`cut off: ${el.textContent}`);
       }
@@ -45,4 +47,35 @@ test('the chosen light is remembered', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-light', 'evening');
   await expect(page.getByRole('radio', { name: 'Evening' })).toBeChecked();
+});
+
+test('every picture of the page has a 3D scene', async ({ page }) => {
+  await page.goto('/');
+  const used = await page.locator('[data-scene]').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.scene!));
+  expect(used.filter((name) => !poses(false)[name])).toEqual([]);
+  expect(new Set(used).size).toBe(used.length);
+});
+
+test('every screen that is shown exists', async ({ page, request }) => {
+  await page.goto('/');
+  const names = new Set([...Object.values(poses(false)).flatMap((p) => p.screens), ...apps.flatMap((a) => a.screens)]);
+  for (const name of names) expect((await request.get(`/screens/${name}.webp`)).status(), name).toBe(200);
+});
+
+test('choosing an app shows its own text', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Scanly' }).check();
+  await expect(page.getByRole('link', { name: 'Get Scanly' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Get Plania' })).toBeHidden();
+});
+
+test('the menu works on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  const link = page.getByRole('link', { name: 'Experience' });
+  await expect(link).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await link.click();
+  await expect(link).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Experience', exact: true })).toBeInViewport();
 });
