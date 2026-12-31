@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { addMonths, feeDates, Mesh, platesPerSide } from '../src/demos/rules';
 import { stories } from '../src/stories';
 
@@ -73,8 +73,16 @@ test('every project page leads back and to the next one', async ({ request }) =>
   }
 });
 
+/** The parts to try must also work on devices without 3D. */
+const without3D = (page: Page) => page.addInitScript(() => {
+  const real = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+    return type === 'webgl2' ? null : (real as (...a: unknown[]) => unknown).call(this, type, ...rest);
+  } as typeof real;
+});
+
 test('chat: a lost answer does not make a second message', async ({ page }) => {
-  test.slow();
+  await without3D(page);
   await page.goto('/realtime-chat/');
   await page.getByRole('button', { name: 'Show me' }).click();
   await expect(page.locator('.messages .tell')).toContainText('only once', { timeout: 40_000 });
@@ -82,7 +90,7 @@ test('chat: a lost answer does not make a second message', async ({ page }) => {
 });
 
 test('phones: Bilal carries the message to Sana', async ({ page }) => {
-  test.slow();
+  await without3D(page);
   await page.goto('/nearchat/');
   await page.getByRole('button', { name: 'Send a message' }).click();
   await expect(page.locator('.mesh .tell')).toContainText('4 phones keep', { timeout: 40_000 });
@@ -91,7 +99,7 @@ test('phones: Bilal carries the message to Sana', async ({ page }) => {
 });
 
 test('files: the transfer goes on after a break', async ({ page }) => {
-  test.slow();
+  await without3D(page);
   await page.goto('/relay/');
   await page.getByRole('button', { name: 'Send a video' }).click();
   await expect(page.locator('.pieces li.in').nth(3)).toBeAttached();
@@ -104,6 +112,7 @@ test('files: the transfer goes on after a break', async ({ page }) => {
 });
 
 test('fees and plates answer to the visitor', async ({ page }) => {
+  await without3D(page);
   await page.goto('/gymdesk/');
   await expect(page.locator('#right li').first()).toHaveText('28Feb');
   await page.getByRole('slider').fill('10');
@@ -113,4 +122,26 @@ test('fees and plates answer to the visitor', async ({ page }) => {
   await page.goto('/gymverse/');
   await page.getByRole('slider').fill('60');
   await expect(page.locator('.plates .tell')).toHaveText('On each side: 20 kg.');
+});
+
+test('a link to a project opens at its part, and does not pull a visitor back', async ({ page }) => {
+  await page.goto('/#relay');
+  await expect(page.locator('#stage.on')).toBeAttached();
+  await expect(page.locator('#relay h2, #relay h3').first()).toBeInViewport();
+
+  // The 3D part arrives late; by then the visitor has gone elsewhere.
+  let go = () => {};
+  const held = new Promise<void>((done) => (go = done));
+  await page.route(/stage[^/]*\.js/, async (route) => (await held, route.continue()));
+  await page.goto('about:blank');
+  await page.goto('/#relay');
+  // Let the browser finish its own glide to the link first.
+  await expect(page.locator('#relay h2, #relay h3').first()).toBeInViewport();
+  let before = -1;
+  await expect.poll(async () => { const y = await page.evaluate(() => scrollY); const same = y === before; before = y; return same; }, { intervals: [300] }).toBe(true);
+  await page.mouse.wheel(0, -30_000);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  go();
+  await expect(page.locator('#stage.on')).toBeAttached();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });

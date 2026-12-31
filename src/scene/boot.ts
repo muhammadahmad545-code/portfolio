@@ -8,6 +8,11 @@ export function boot(): void {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const parts = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
 
+  // The link that brought the visitor here, until they scroll or choose something themselves.
+  const arrival = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  let target = arrival?.type === 'navigate' ? location.hash.slice(1) : '';
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => (target = ''), { once: true, passive: true });
+
   const begin = async () => {
     const { Stage } = await import('./stage');
     const root = document.documentElement;
@@ -48,8 +53,7 @@ export function boot(): void {
     await document.fonts.ready;
     measure();
     // Somebody comes back from a project page to its part here.
-    const arrival = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    if (location.hash.length > 1 && arrival?.type === 'navigate') document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    if (target) document.getElementById(target)?.scrollIntoView({ behavior: 'instant' });
     addEventListener('scroll', follow, { passive: true });
     let wait = 0;
     let width = innerWidth;
@@ -70,7 +74,8 @@ export function boot(): void {
     }
     if (matchMedia('(hover: hover)').matches) {
       addEventListener('pointermove', (e) => {
-        if (!calm.matches) stage.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+        // Nothing to draw while a part to try covers the pictures.
+        if (!calm.matches && !(e.target as Element).closest?.('.over')) stage.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
       }, { passive: true });
     }
     await stage.start();
