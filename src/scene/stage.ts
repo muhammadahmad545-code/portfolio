@@ -89,12 +89,10 @@ export class Stage {
     this.bar.position.set(0, 0.7, -0.02);
     this.bar.castShadow = this.bar.receiveShadow = true;
 
-    // Soft shadows along its top and bottom edge, so it is clear on a white page too.
-    const behind = shade([[-0.1, 0], [-0.055, 0.14], [0, 0.5], [0.86, 0.5], [0.915, 0.14], [0.96, 0]]);
-    behind.position.z = -0.01;
-    const front = shade([[0, 0.2], [0.03, 0.07], [0.07, 0], [0.79, 0], [0.83, 0.07], [0.86, 0.2]]);
-    front.position.z = 0.044;
-    this.bar.add(behind, front);
+    // A fine shadow along its top and bottom edge, so it is clear on a white page too.
+    const behind = shade([[-0.035, 0], [0, 0.55], [0.86, 0.55], [0.895, 0]]);
+    behind.position.z = 0.036;
+    this.bar.add(behind);
 
     this.set.add(this.ribbon, this.bar, this.laptop, ...this.phones);
     this.studio.scene.add(this.set);
