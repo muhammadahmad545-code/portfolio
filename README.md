@@ -29,4 +29,4 @@ The page and the 3D devices take it from there. `npm test` checks that every scr
 
 ## Project pages
 
-Each main project has its own page, written in `src/stories.ts`: the problem, what it does, the hard part, more screens and what it cannot do. In the middle is a part to try (`src/components/demos`). It follows the same rules as the real project; the rules are in `src/demos/rules.ts` and have tests.
+Each project has its own page, written in `src/stories.ts`: the problem, what it does, the hard part, more screens and what it cannot do. Most pages have a part to try in the middle (`src/components/demos`). It follows the same rules as the real project; the rules are in `src/demos/rules.ts` and have tests.

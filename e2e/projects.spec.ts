@@ -1,8 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addMonths, feeDates, Mesh, platesPerSide } from '../src/demos/rules';
+import { addMonths, feeDates, limitState, Mesh, nextRound, platesPerSide, prayerMinutes, sessions, silentFor, sunHeight } from '../src/demos/rules';
+import { analyze } from '../src/demos/scanly';
 import { stories } from '../src/stories';
 
 const day = (s: string) => new Date(`${s}T00:00:00Z`);
+const JUNE = [199, 725, 1021, 1151, 1250];
+const DECEMBER = [335, 726, 932, 1029, 1116];
 const short = (d: Date) => d.toISOString().slice(0, 10);
 
 test('plates: the fewest for each side', () => {
@@ -38,6 +41,40 @@ test('phones: a message is passed on, kept for later, and stops after six steps'
   const seven = new Mesh('0', '7');
   run(seven, chain(7));
   expect(seven.delivered).toBe(false);
+});
+
+test('prayer times: the same as in the app, and silent around them', () => {
+  // From Autopilot itself, for Lahore.
+  expect(prayerMinutes(day('2026-06-21'))).toEqual(JUNE);
+  expect(prayerMinutes(day('2026-12-31'))).toEqual(DECEMBER);
+  const maghrib = JUNE[3]!;
+  expect([maghrib - 6, maghrib - 5, maghrib + 24, maghrib + 25].map((m) => silentFor(JUNE, m, 30))).toEqual([-1, 3, 3, -1]);
+  expect(sunHeight(day('2026-06-21'), maghrib)).toBeCloseTo(-0.833, 0);
+});
+
+test('screen time: another app or a dark screen ends the one before', () => {
+  const events = [{ at: 0, app: 'Clips' }, { at: 6, app: 'Chatter' }, { at: 9, app: '' }, { at: 11, app: 'Clips' }];
+  expect(sessions(events, 15)).toEqual([{ app: 'Clips', from: 0, to: 6 }, { app: 'Chatter', from: 6, to: 9 }, { app: 'Clips', from: 11, to: 15 }]);
+  expect([14, 15, 19, 20].map((n) => limitState(n, 20))).toEqual(['fine', 'soon', 'soon', 'reached']);
+});
+
+test('repeating tasks: rounds that are over are skipped', () => {
+  const next = (due: string, repeat: Parameters<typeof nextRound>[1], done: string) => {
+    const r = nextRound(day(due), repeat, day(done));
+    return [short(r.next), r.skipped.length];
+  };
+  expect(next('2027-01-31', 'monthly', '2027-01-31')).toEqual(['2027-02-28', 0]);
+  expect(next('2027-01-31', 'monthly', '2027-03-03')).toEqual(['2027-03-31', 1]);
+  expect(next('2027-01-15', 'weekdays', '2027-01-15')).toEqual(['2027-01-18', 0]);
+  expect(next('2027-01-11', 'daily', '2027-01-18')).toEqual(['2027-01-18', 6]);
+  expect(next('2027-01-13', 'weekly', '2027-02-05')).toEqual(['2027-02-10', 3]);
+});
+
+test('papers: the total, the dates and the warranty', () => {
+  const r = analyze('CITY SHOP\nDate of purchase 31/08/2026\nSubtotal 900\nGrand total Rs 1,000\nCash, thank you\nWarranty 6 months');
+  expect([r.type, r.title, r.amount?.value]).toEqual(['receipt', 'City Shop', 1000]);
+  expect(r.dates.map((d) => `${d.kind} ${d.iso}`)).toEqual(['issued 2026-08-31', 'warranty 2027-02-28']);
+  expect(analyze('Date of birth 14/08/1998').dates).toEqual([]);
 });
 
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 640], [1920, 1080]] as const) {
@@ -122,6 +159,53 @@ test('fees and plates answer to the visitor', async ({ page }) => {
   await page.goto('/gymverse/');
   await page.getByRole('slider').fill('60');
   await expect(page.locator('.plates .tell')).toHaveText('On each side: 20 kg.');
+});
+
+test('silent for the prayer, and a deleted message', async ({ page }) => {
+  await without3D(page);
+  await page.goto('/autopilot/');
+  await page.getByRole('slider', { name: 'Day of the year' }).fill('171');
+  await page.getByRole('slider', { name: 'Time of day' }).fill(String(JUNE[3]));
+  await expect(page.locator('.day .tell')).toContainText('Silent for Maghrib');
+
+  await page.goto('/notivault/');
+  await page.getByRole('button', { name: /^Delete/ }).click();
+  await expect(page.locator('.shown')).toHaveText('This message was deleted');
+  await expect(page.locator('.kept .deleted')).toContainText('Can we meet at 5');
+  await page.getByRole('button', { name: 'Mute the chat' }).click();
+  await page.getByRole('textbox', { name: 'Write as Sara' }).fill('<b>Not saved</b>');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('.shown')).toContainText('<b>Not saved</b>');
+  await expect(page.locator('.kept li')).toHaveCount(1);
+});
+
+test('a paper, an hour on the phone and a late task', async ({ page }) => {
+  await without3D(page);
+  await page.goto('/scanly/');
+  const paper = page.getByRole('textbox', { name: 'The text on the paper' });
+  await paper.fill((await paper.inputValue()).replace('Warranty 2 years', 'Warranty 1 year'));
+  await expect(page.locator('.found')).toContainText('12 December 2027');
+
+  await page.goto('/clocked/');
+  await page.getByRole('slider').fill('10');
+  await page.getByRole('button', { name: 'Clips' }).click();
+  await expect(page.locator('.hour .tell')).toContainText('5 minutes left');
+  await page.getByRole('button', { name: 'Lock the phone' }).click();
+  await expect(page.locator('.raw li')).toHaveCount(2);
+
+  await page.goto('/plania/');
+  await expect(page.locator('.rounds .tell')).toContainText('Wednesday 31 March');
+  await page.locator('.days [aria-pressed=true]').press('ArrowUp');
+  await expect(page.locator('.days [aria-pressed=true]')).toBeFocused();
+  await expect(page.locator('.rounds .tell')).toContainText('30 days late');
+});
+
+test('going back shows the project that was open', async ({ page }) => {
+  await without3D(page);
+  await page.goto('/scanly/');
+  await page.getByRole('link', { name: 'All work' }).first().click();
+  await expect(page.getByRole('radio', { name: 'Scanly' })).toBeChecked();
+  await expect(page.getByRole('link', { name: 'How it works, Scanly' })).toBeVisible();
 });
 
 test('a link to a project opens at its part, and does not pull a visitor back', async ({ page }) => {

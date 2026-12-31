@@ -1,4 +1,4 @@
-/* What the five parts to try have in common. */
+/* What the parts to try have in common. */
 .board { margin-top: 1.8rem; }
 .board > * + * { margin-top: 1.4rem; }
 .keys { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }

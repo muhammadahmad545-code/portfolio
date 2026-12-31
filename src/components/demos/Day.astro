@@ -1,0 +1,137 @@
+<div class="board day">
+  <div class="head">
+    <p class="clock"><span class="hide">Time: </span><output for="minute">11:30</output></p>
+    <p class="sound" aria-hidden="true"><i></i><b>Sound on</b></p>
+  </div>
+  <div class="sky" aria-hidden="true">
+    <svg viewBox="0 0 1440 300" preserveAspectRatio="none">
+      <g class="quiet"></g>
+      <line x1="0" x2="1440" y1="160" y2="160" />
+      <path />
+    </svg>
+    <i class="sun"></i>
+  </div>
+  <label><span class="hide">Time of day</span><input id="minute" type="range" min="0" max="1439" value="690" /></label>
+  <ol class="times"></ol>
+  <div class="more">
+    <button class="key main" type="button">Let the day run</button>
+    <fieldset>
+      <legend>How long the phone stays silent</legend>
+      {[15, 30, 45].map((m) => <label><input type="radio" name="long" value={m} checked={m === 30} /><span>{m} minutes</span></label>)}
+    </fieldset>
+    <label class="date"><span id="date-text"></span><input id="date" type="range" min="0" max="364" aria-label="Day of the year" /></label>
+  </div>
+  <p class="tell" role="status"></p>
+</div>
+
+<style>
+  .head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  output { font-size: clamp(4.2rem, 8vw, 7rem); font-weight: 800; line-height: 0.85; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  .sound { display: flex; align-items: center; gap: 0.8rem; font-size: clamp(1.4rem, 2.6vw, 2.2rem); letter-spacing: -0.02em; }
+  .sound i { width: 1.1em; height: 1.1em; border-radius: 28%; background: #1a9c62; transition: background-color 0.25s; }
+  .off .sound i { background: #7a12b0; }
+  .sky { position: relative; height: clamp(9rem, 23svh, 17rem); border-radius: 18px; overflow: hidden; background: var(--sky, #7dbcf3); }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sky path { fill: none; stroke: rgb(255 255 255 / 0.75); stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .sky line { stroke: rgb(255 255 255 / 0.45); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .quiet :global(rect) { fill: rgb(122 18 176 / 0.42); }
+  .quiet :global(rect.now) { fill: rgb(122 18 176 / 0.95); }
+  .sun { position: absolute; left: var(--x); top: var(--y); width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.5); }
+  .night .sun { background: #f3effa; }
+  .times { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6rem; }
+  .times :global(li) { border-radius: 12px; background: var(--panel); padding: 0.7rem 0.9rem; font-weight: 600; transition: background-color 0.25s, color 0.25s; }
+  .times :global(b) { display: block; font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .times :global(li.now) { background: #7a12b0; color: #fff; }
+  .more { display: flex; flex-wrap: wrap; gap: 0.8rem 2rem; align-items: center; }
+  .date { flex: 1; min-width: 15rem; max-width: 24rem; font-weight: 600; }
+  @media (max-width: 48rem) {
+    .times { grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr)); }
+    .date { max-width: none; flex-basis: 100%; }
+  }
+</style>
+
+<script>
+  import { PRAYERS, prayerMinutes, silentFor, sunHeight } from '../../demos/rules';
+  const board = document.querySelector<HTMLElement>('.day');
+  if (board) {
+    const slide = board.querySelector<HTMLInputElement>('#minute')!;
+    const date = board.querySelector<HTMLInputElement>('#date')!;
+    const run = board.querySelector<HTMLButtonElement>('.key')!;
+    const today = new Date();
+    const year = today.getFullYear();
+    const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+    date.value = String(Math.min(364, Math.round((Date.UTC(year, today.getMonth(), today.getDate()) - Date.UTC(year, 0, 1)) / 86_400_000)));
+    // Night, first light, day.
+    const mix = (h: number) => (h < -14 ? '#141233' : h < 0 ? `color-mix(in oklab, #f08a4b ${((h + 14) / 14) * 100}%, #141233)` : `color-mix(in oklab, #6fb3f0 ${Math.min(100, h * 7)}%, #f08a4b)`);
+    const top = (h: number) => 160 - h * 1.55;
+    let day = new Date();
+    let times: number[] = [];
+    let said = '';
+
+    const draw = () => {
+      const minute = Number(slide.value);
+      const long = Number(board.querySelector<HTMLInputElement>('[name=long]:checked')!.value);
+      const now = silentFor(times, minute, long);
+      const h = sunHeight(day, minute);
+      board.querySelector('output')!.textContent = clock(minute);
+      board.classList.toggle('off', now >= 0);
+      board.classList.toggle('night', h < 0);
+      board.querySelector('.sound b')!.textContent = now >= 0 ? 'Silent' : 'Sound on';
+      const sky = board.querySelector<HTMLElement>('.sky')!;
+      sky.style.setProperty('--sky', mix(h));
+      sky.style.setProperty('--x', `${(minute / 1440) * 100}%`);
+      sky.style.setProperty('--y', `${(top(h) / 300) * 100}%`);
+      slide.style.setProperty('--fill', `${(minute / 1439) * 100}%`);
+      slide.setAttribute('aria-valuetext', clock(minute));
+      board.querySelectorAll('.quiet rect').forEach((r, i) => {
+        r.setAttribute('x', String(times[i]! - 5));
+        r.setAttribute('width', String(long));
+        r.classList.toggle('now', i === now);
+      });
+      board.querySelectorAll('.times li').forEach((li, i) => li.classList.toggle('now', i === now));
+      const next = times.findIndex((t) => t - 5 > minute);
+      const text = now >= 0
+        ? `Silent for ${PRAYERS[now]}. The sound comes back at ${clock(times[now]! - 5 + long)}.`
+        : next >= 0 ? `The sound is on. The phone goes silent for ${PRAYERS[next]} at ${clock(times[next]! - 5)}.` : 'The sound is on. The next prayer is Fajr, tomorrow.';
+      if (text !== said) board.querySelector('.tell')!.textContent = said = text;
+    };
+    const choose = () => {
+      day = new Date(Date.UTC(year, 0, 1 + Number(date.value)));
+      times = prayerMinutes(day);
+      const name = day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+      board.querySelector('#date-text')!.textContent = `Lahore, ${name}`;
+      date.setAttribute('aria-valuetext', name);
+      date.style.setProperty('--fill', `${(Number(date.value) / 364) * 100}%`);
+      board.querySelector('.times')!.innerHTML = times.map((t, i) => `<li>${PRAYERS[i]}<b>${clock(t)}</b></li>`).join('');
+      board.querySelector('.quiet')!.innerHTML = '<rect y="0" height="300" />'.repeat(5);
+      board.querySelector('.sky path')!.setAttribute('d', `M${Array.from({ length: 73 }, (_, i) => `${i * 20} ${top(sunHeight(day, i * 20)).toFixed(1)}`).join('L')}`);
+      draw();
+    };
+
+    let going = 0;
+    const stop = () => {
+      cancelAnimationFrame(going);
+      going = 0;
+      run.textContent = 'Let the day run';
+    };
+    run.addEventListener('click', () => {
+      if (going) return stop();
+      run.textContent = 'Stop';
+      const from = Number(slide.value) >= 1430 ? 0 : Number(slide.value);
+      let start = 0;
+      const step = (t: number) => {
+        start ||= t;
+        // One hour takes just under a second.
+        slide.value = String(Math.min(1439, from + Math.floor((t - start) / 15)));
+        draw();
+        if (Number(slide.value) >= 1439) stop();
+        else going = requestAnimationFrame(step);
+      };
+      going = requestAnimationFrame(step);
+    });
+    slide.addEventListener('input', () => (stop(), draw()));
+    date.addEventListener('input', choose);
+    board.addEventListener('change', draw);
+    choose();
+  }
+</script>

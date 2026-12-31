@@ -1,13 +1,19 @@
 ---
+import Day from '../components/demos/Day.astro';
 import FeeDates from '../components/demos/FeeDates.astro';
-import LightSwitch from '../components/LightSwitch.astro';
+import Hour from '../components/demos/Hour.astro';
 import Messages from '../components/demos/Messages.astro';
-import Page from '../layouts/Page.astro';
+import Paper from '../components/demos/Paper.astro';
 import Phones from '../components/demos/Phones.astro';
-import Picker from '../components/Picker.astro';
 import Pieces from '../components/demos/Pieces.astro';
 import Plates from '../components/demos/Plates.astro';
+import Rounds from '../components/demos/Rounds.astro';
+import TakeBack from '../components/demos/TakeBack.astro';
+import LightSwitch from '../components/LightSwitch.astro';
+import Page from '../layouts/Page.astro';
+import Picker from '../components/Picker.astro';
 import '../styles/demos.css';
+import { websites } from '../projects';
 import { stories, type Part, type Story } from '../stories';
 
 export function getStaticPaths() {
@@ -17,8 +23,16 @@ interface Props { story: Story; next: Story }
 const { story, next } = Astro.props;
 
 /** The part of the main page that shows this project. */
-const back = `/#${story.id === 'realtime-chat' ? 'chat' : story.id}`;
-const parts: (Part | 'demo')[] = [...story.before, 'demo', ...story.after];
+const own = ['gymverse', 'nearchat', 'relay', 'gymdesk'];
+const place = story.id === 'realtime-chat' ? 'chat' : own.includes(story.id) ? story.id : websites.some((w) => w.id === story.id) ? 'websites' : 'more-apps';
+const back = `/#${place}`;
+const parts: (Part | 'demo')[] = [...story.before, ...(story.demo ? ['demo' as const] : []), ...story.after];
+
+const demos: Record<string, typeof Plates> = {
+  'realtime-chat': Messages, gymverse: Plates, nearchat: Phones, relay: Pieces, gymdesk: FeeDates,
+  autopilot: Day, notivault: TakeBack, scanly: Paper, clocked: Hour, plania: Rounds,
+};
+const Demo = demos[story.id]!;
 ---
 <Page title={`${story.name}, by Muhammad Ahmad`} description={story.about}>
   <canvas id="stage" aria-hidden="true"></canvas>
@@ -31,7 +45,7 @@ const parts: (Part | 'demo')[] = [...story.before, 'demo', ...story.after];
     </div>
   </header>
 
-  <main id="main">
+  <main id="main" data-project={story.id}>
     <section class="step first" data-scene={story.scene} data-screens={story.screens.join()}>
       <div class="text">
         <h1>{story.name}</h1>
@@ -46,14 +60,10 @@ const parts: (Part | 'demo')[] = [...story.before, 'demo', ...story.after];
     {parts.map((part) => part === 'demo' ? (
       <section class="over" aria-labelledby="demo-title">
         <div class="lead">
-          <h2 id="demo-title">{story.demo.title}</h2>
-          <p>{story.demo.text}</p>
+          <h2 id="demo-title">{story.demo!.title}</h2>
+          <p>{story.demo!.text}</p>
         </div>
-        {story.id === 'realtime-chat' && <Messages />}
-        {story.id === 'gymverse' && <Plates />}
-        {story.id === 'nearchat' && <Phones />}
-        {story.id === 'relay' && <Pieces />}
-        {story.id === 'gymdesk' && <FeeDates />}
+        <Demo />
       </section>
     ) : (
       <section class="step" data-scene={part.scene} data-screens={part.screens?.join()}>
@@ -131,5 +141,7 @@ const parts: (Part | 'demo')[] = [...story.before, 'demo', ...story.after];
 
 <script>
   import { boot } from '../scene/boot';
+  // The main page then shows this project when the visitor goes back.
+  sessionStorage.setItem('project', document.querySelector<HTMLElement>('main')!.dataset.project!);
   boot();
 </script>

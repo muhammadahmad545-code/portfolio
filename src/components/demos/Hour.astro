@@ -1,0 +1,122 @@
+---
+const apps = [['Clips', '#dc2626'], ['Chatter', '#15803d'], ['Chess', '#b4530a']] as const;
+---
+<div class="board hour">
+  <div class="top-row">
+    <div class="keys" role="group" aria-label="What is open on the phone">
+      {apps.map(([name, color]) => <button class="key app" type="button" data-app={name} aria-pressed="false" style={`--app:${color}`}>{name}</button>)}
+      <button class="key app" type="button" data-app="" aria-pressed="true" style="--app:#4a4456">Lock the phone</button>
+    </div>
+    <label>Limit for Clips: <output for="limit">20 minutes</output><input id="limit" type="range" min="10" max="40" step="5" value="20" /></label>
+  </div>
+  <div class="track" aria-hidden="true"><div class="bars"></div><i class="now"></i></div>
+  <p class="scale" aria-hidden="true"><span>18:00</span><span>18:15</span><span>18:30</span><span>18:45</span><span>19:00</span></p>
+  <div class="two">
+    <section><h3>What Android writes down</h3><ol class="raw"></ol></section>
+    <section><h3>What Clocked makes of it</h3><ul class="sum"></ul></section>
+  </div>
+  <p class="tell" role="status">It is 18:00. Open an app to start.</p>
+</div>
+
+<style>
+  .top-row { display: flex; flex-wrap: wrap; gap: 1.2rem 3rem; align-items: end; justify-content: space-between; }
+  .top-row label { font-weight: 600; flex: 0 1 22rem; min-width: 15rem; }
+  .app { display: flex; align-items: center; gap: 0.6rem; }
+  .app::before { content: ''; width: 1.1rem; height: 1.1rem; border-radius: 30%; background: var(--app); }
+  .app[aria-pressed='true'] { background: var(--app); color: #fff; }
+  .app[aria-pressed='true']::before { background: #fff; }
+  .track { position: relative; height: clamp(5rem, 13svh, 8rem); border-radius: 16px; background: var(--panel); overflow: hidden; }
+  .bars :global(i) { position: absolute; top: 0; bottom: 0; background: var(--app); }
+  .now { position: absolute; top: 0; bottom: 0; left: var(--at, 0%); width: 3px; background: var(--ink); }
+  .scale { display: flex; justify-content: space-between; margin-top: 0.5rem !important; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 5vw, 5rem); }
+  h3 { font-size: 1.2rem; letter-spacing: -0.01em; }
+  .raw, .sum { list-style: none; margin: 0.7rem 0 0; padding: 0; height: 10.5rem; overflow-y: auto; }
+  .raw :global(li) { font-variant-numeric: tabular-nums; padding: 0.22rem 0; color: var(--soft); }
+  .sum :global(li) { display: grid; grid-template-columns: 1fr auto; font-weight: 650; font-size: 1.15rem; padding: 0.3rem 0 0.6rem; }
+  .sum :global(li::after) { content: ''; grid-column: 1 / -1; height: 8px; border-radius: 4px; margin-top: 0.35rem; background: linear-gradient(90deg, var(--app) var(--part), var(--line) var(--part)); }
+  @media (max-width: 48rem) {
+    .two { grid-template-columns: minmax(0, 1fr); }
+    .raw { height: 7rem; }
+  }
+</style>
+
+<script>
+  import { limitState, sessions, type PhoneEvent } from '../../demos/rules';
+  const board = document.querySelector<HTMLElement>('.hour');
+  if (board) {
+    const keys = [...board.querySelectorAll<HTMLButtonElement>('.app')];
+    const limit = board.querySelector<HTMLInputElement>('#limit')!;
+    const color = (app: string) => keys.find((k) => k.dataset.app === app)!.style.getPropertyValue('--app');
+    const clock = (m: number) => `${18 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+    const minutes = (n: number) => `${n} ${n === 1 ? 'minute' : 'minutes'}`;
+    const say = (t: string) => { board.querySelector('.tell')!.textContent = t; };
+    let events: PhoneEvent[] = [];
+    let now = 0;
+    let timer = 0;
+    let told = '';
+
+    const draw = () => {
+      const all = sessions(events, now);
+      board.querySelector<HTMLElement>('.track')!.style.setProperty('--at', `${(now / 60) * 100}%`);
+      board.querySelector('.bars')!.innerHTML = all.map((s) => `<i style="--app:${color(s.app)};left:${(s.from / 60) * 100}%;width:${((s.to - s.from) / 60) * 100}%"></i>`).join('');
+      const list = board.querySelector('.raw')!;
+      if (list.childElementCount !== events.length) {
+        list.innerHTML = events.map((e) => `<li>${clock(e.at)} ${e.app ? `${e.app} came to the front` : 'Screen off'}</li>`).join('');
+        list.scrollTop = list.scrollHeight;
+      }
+      const total = new Map<string, number>();
+      for (const s of all) total.set(s.app, (total.get(s.app) ?? 0) + s.to - s.from);
+      const rows = [...total].sort((a, b) => b[1] - a[1]);
+      board.querySelector('.sum')!.innerHTML = rows.map(([app, n]) => `<li style="--app:${color(app)};--part:${Math.min(100, (n / (app === 'Clips' ? Number(limit.value) : 60)) * 100)}%"><span>${app}</span><span>${minutes(n)}</span></li>`).join('');
+      return total.get('Clips') ?? 0;
+    };
+    const check = (used: number) => {
+      const max = Number(limit.value);
+      const state = limitState(used, max);
+      // Each reminder comes once for each limit, as in the app.
+      if (state === 'fine' || told === `${state}${max}` || (told === `reached${max}`)) return;
+      told = `${state}${max}`;
+      say(state === 'soon' ? `${clock(now)}, Clocked: ${minutes(max - used)} left for Clips.` : `${clock(now)}, Clocked: Clips has reached its limit of ${minutes(max)}. You decide what to do.`);
+    };
+    const press = (app: string) => keys.forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.app === app)));
+    const tick = () => {
+      now++;
+      check(draw());
+      if (now < 60) return;
+      clearInterval(timer);
+      timer = 0;
+      press('');
+      const used = draw();
+      const max = Number(limit.value);
+      say(`It is 19:00. Clips: ${minutes(used)} of ${max}. ${used >= max ? 'Open an app to try another hour.' : 'You stayed under your limit. Open an app to try another hour.'}`);
+    };
+
+    for (const k of keys) {
+      k.addEventListener('click', () => {
+        const app = k.dataset.app!;
+        if (!timer) {
+          if (!app) return;
+          events = [];
+          now = 0;
+          told = '';
+          timer = window.setInterval(tick, 1000);
+          say(`${app} is open. The clock is running.`);
+        }
+        if (events.at(-1)?.app === app) return;
+        // Changed your mind within the same minute.
+        if (events.at(-1)?.at === now) events.pop();
+        if (events.at(-1)?.app !== app) events.push({ at: now, app });
+        press(app);
+        draw();
+      });
+    }
+    const set = () => {
+      board.querySelector('output')!.textContent = minutes(Number(limit.value));
+      limit.style.setProperty('--fill', `${((Number(limit.value) - 10) / 30) * 100}%`);
+      if (timer) check(draw());
+    };
+    limit.addEventListener('input', set);
+    set();
+  }
+</script>

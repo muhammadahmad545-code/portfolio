@@ -59,7 +59,12 @@ const { scene, label, items } = Astro.props;
       for (const card of picker.querySelectorAll<HTMLElement>('[data-card]')) card.classList.toggle('on', card.dataset.card === id);
     };
     picker.addEventListener('change', show);
-    // A browser may bring back an earlier choice.
+    // Coming back from the page of a project, that project is chosen. A browser may also bring back an earlier choice.
+    const last = picker.querySelector<HTMLInputElement>(`input[value="${CSS.escape(sessionStorage.getItem('project') ?? '')}"]`);
+    if (last) {
+      last.checked = true;
+      sessionStorage.removeItem('project');
+    }
     show();
   }
 </script>

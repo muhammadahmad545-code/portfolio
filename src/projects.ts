@@ -1,6 +1,7 @@
 /**
  * The projects that visitors can choose on the main page.
- * To add one: put its real screens in `public/screens` and add an entry here.
+ * To add one: put its real screens in `public/screens`, add an entry here,
+ * and write its page in `stories.ts`.
  */
 export interface Project extends Choice {
   made: string;
@@ -24,7 +25,8 @@ export interface Choice {
 
 export const github = 'https://github.com/muhammadahmad545-code';
 const code = (repo: string) => ({ name: 'See the code', to: `${github}/${repo}` });
-const app = (repo: string) => [{ name: 'Get the app', to: `${github}/${repo}/releases/latest` }, code(repo)];
+const page = (id: string) => ({ name: 'How it works', to: `/${id}/` });
+const app = (repo: string) => [{ name: 'Get the app', to: `${github}/${repo}/releases/latest` }, page(repo), code(repo)];
 
 /** One GitHub page that shows all repositories with this word in their name. */
 const allCode = (word: string) => ({ name: 'See the code', to: `${github}?tab=repositories&q=${word}` });
@@ -33,9 +35,9 @@ const allCode = (word: string) => ({ name: 'See the code', to: `${github}?tab=re
 export const chatCode = allCode('realtime-chat').to;
 
 export const websites: Project[] = [
-  { id: 'doctorbook', name: 'doctorBook', what: 'Doctor appointments', text: 'Find a doctor by speciality, choose a free time and book it. Doctors and the admin have their own pages.', made: 'ASP.NET Core and SQL Server', links: [code('doctorBook.com')], laptop: 'doctorbook-home', phones: ['doctorbook-phone'] },
-  { id: 'dotnet', name: 'Mastering .NET', what: 'Learn .NET', text: 'A website with lessons and example projects for people who learn .NET.', made: 'ASP.NET Core and SQL Server', links: [code('Mastering.NET')], laptop: 'dotnet-home', phones: ['dotnet-phone'] },
-  { id: 'bakery', name: 'Sweet Dreams Bakery', what: 'A bakery shop', text: 'Look through cakes and cookies, search, and fill a cart. The shop can add products and change them.', made: 'React and Bootstrap', links: [code('Sweet-Dreams-Bakery')], laptop: 'bakery-products', phones: ['bakery-phone'] },
+  { id: 'doctorbook', name: 'doctorBook', what: 'Doctor appointments', text: 'Find a doctor by speciality, choose a free time and book it. Doctors and the admin have their own pages.', made: 'ASP.NET Core and SQL Server', links: [page('doctorbook'), code('doctorBook.com')], laptop: 'doctorbook-home', phones: ['doctorbook-phone'] },
+  { id: 'dotnet', name: 'Mastering .NET', what: 'Learn .NET', text: 'A website with lessons and example projects for people who learn .NET.', made: 'ASP.NET Core and SQL Server', links: [page('dotnet'), code('Mastering.NET')], laptop: 'dotnet-home', phones: ['dotnet-phone'] },
+  { id: 'bakery', name: 'Sweet Dreams Bakery', what: 'A bakery shop', text: 'Look through cakes and cookies, search, and fill a cart. The shop can add products and change them.', made: 'React and Bootstrap', links: [page('bakery'), code('Sweet-Dreams-Bakery')], laptop: 'bakery-products', phones: ['bakery-phone'] },
 ];
 
 export const apps: Project[] = [

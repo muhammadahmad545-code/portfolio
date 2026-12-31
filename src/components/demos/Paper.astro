@@ -1,0 +1,75 @@
+<div class="board scan">
+  <fieldset>
+    <legend>Choose a paper</legend>
+    <label><input type="radio" name="paper" value="receipt" checked /><span>Receipt</span></label>
+    <label><input type="radio" name="paper" value="bill" /><span>Electricity bill</span></label>
+    <label><input type="radio" name="paper" value="card" /><span>Driving licence</span></label>
+  </fieldset>
+  <div class="two">
+    <div class="paper"><textarea spellcheck="false" aria-label="The text on the paper" rows="14"></textarea></div>
+    <div class="found">
+      <p class="kind"></p>
+      <h3></h3>
+      <p class="sum"></p>
+      <ul></ul>
+    </div>
+  </div>
+  <p class="tell" role="status"></p>
+</div>
+
+<style>
+  .two { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: start; }
+  .paper { background: #fffdf8; color: #1f1c18; padding: 1.4rem 1.3rem 1.7rem; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 95% 100%, 90% calc(100% - 10px), 85% 100%, 80% calc(100% - 10px), 75% 100%, 70% calc(100% - 10px), 65% 100%, 60% calc(100% - 10px), 55% 100%, 50% calc(100% - 10px), 45% 100%, 40% calc(100% - 10px), 35% 100%, 30% calc(100% - 10px), 25% 100%, 20% calc(100% - 10px), 15% 100%, 10% calc(100% - 10px), 5% 100%, 0 calc(100% - 10px)); box-shadow: inset 0 0 0 100vmax #f6f1e6; }
+  textarea { display: block; width: 100%; border: 0; background: none; color: inherit; resize: none; font: 500 1rem/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; padding: 0; white-space: pre; overflow-x: auto; }
+  textarea:focus-visible { outline: 3px solid #b4530a; outline-offset: 6px; }
+  .kind { width: fit-content; font-weight: 700; background: #b4530a; color: #fff; border-radius: 8px; padding: 0.25rem 0.7rem; }
+  h3 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin-top: 0.7rem; overflow-wrap: anywhere; }
+  .sum { font-size: clamp(2.4rem, 5.5vw, 4.6rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin-top: 0.7rem; font-variant-numeric: tabular-nums; }
+  .sum:empty { display: none; }
+  ul { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 0.6rem; max-width: 34rem; }
+  ul :global(li) { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0 1rem; background: var(--panel); border-radius: 12px; padding: 0.7rem 1rem; }
+  ul :global(b) { font-weight: 700; }
+  ul :global(small) { grid-column: 1 / -1; font-size: 0.95rem; color: var(--soft); overflow-wrap: anywhere; }
+  @media (max-width: 48rem) {
+    .two { grid-template-columns: minmax(0, 1fr); }
+    textarea { font-size: 1rem; }
+    ul :global(li) { grid-template-columns: 7.5rem 1fr; }
+  }
+</style>
+
+<script>
+  import { analyze, TYPE_LABELS, type DateKind } from '../../demos/scanly';
+  const board = document.querySelector<HTMLElement>('.scan');
+  if (board) {
+    const papers: Record<string, string> = {
+      receipt: 'CITY HOME CENTRE\nMain Market, Lahore\n\nDate of purchase 12/12/2026\n\nWashing machine      68,500\nDelivery              1,500\n\nSubtotal             70,000\nDiscount              2,000\nGrand total      Rs 68,000\n\nCash, thank you\nWarranty 2 years',
+      bill: 'NORTHSIDE ELECTRIC\nElectricity bill\n\nMeter reading   40,214\nUnits used       214 kWh\n\nBill date    11 Dec 2026\nDue date     21 Dec 2026\n\nTax              Rs 910\nAmount payable Rs 6,480\n\nAfter the due date\nyou pay       Rs 6,930',
+      card: 'DRIVING LICENCE\n\nName\nSAMPLE HOLDER\n\nLicence no.  LH-00-0000\nDate of birth 14/08/1998\n\nIssued on  07/02/2022\nValid until 07/02/2027',
+    };
+    const names: Record<DateKind, string> = { expiry: 'Valid until', due: 'Pay by', warranty: 'Warranty until', issued: 'Date on it', other: 'A date' };
+    const text = board.querySelector('textarea')!;
+    const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const read = () => {
+      const { type, title, amount, dates } = analyze(text.value);
+      board.querySelector('.kind')!.textContent = TYPE_LABELS[type];
+      board.querySelector('h3')!.textContent = title;
+      board.querySelector('.sum')!.textContent = amount ? `${amount.currency ? `${amount.currency} ` : ''}${amount.value.toLocaleString('en-US')}` : '';
+      board.querySelector('ul')!.replaceChildren(...dates.map((d) => {
+        const li = document.createElement('li');
+        li.append(names[d.kind], Object.assign(document.createElement('b'), { textContent: day(d.iso) }));
+        if (d.kind === 'warranty') li.append(Object.assign(document.createElement('small'), { textContent: `Worked out from “${d.context.replace(/\s+/g, ' ')}”` }));
+        return li;
+      }));
+      const remind = dates.find((d) => d.kind === 'due' || d.kind === 'expiry' || d.kind === 'warranty');
+      const birth = /date of birth/i.test(text.value) ? 'It leaves out the date of birth. ' : '';
+      board.querySelector('.tell')!.textContent = `${birth}${remind ? `Scanly will remind you before ${day(remind.iso)}.` : 'There is no date to remember on this paper.'}`;
+    };
+    const lay = () => {
+      text.value = papers[board.querySelector<HTMLInputElement>('[name=paper]:checked')!.value]!;
+      read();
+    };
+    text.addEventListener('input', read);
+    board.querySelector('fieldset')!.addEventListener('change', lay);
+    lay();
+  }
+</script>
