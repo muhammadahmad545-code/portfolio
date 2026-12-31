@@ -29,7 +29,7 @@ export const chatCode = allCode('realtime-chat').to;
 export const websites: Project[] = [
   { id: 'doctorbook', name: 'doctorBook', what: 'Doctor appointments', text: 'Find a doctor by speciality, choose a free time and book it. Doctors and the admin have their own pages.', made: 'ASP.NET Core and SQL Server', links: [code('doctorBook.com')], laptop: 'doctorbook-home', phones: ['doctorbook-phone'] },
   { id: 'dotnet', name: 'Mastering .NET', what: 'Learn .NET', text: 'A website with lessons and example projects for people who learn .NET.', made: 'ASP.NET Core and SQL Server', links: [code('Mastering.NET')], laptop: 'dotnet-home', phones: ['dotnet-phone'] },
-  { id: 'tasks', name: 'Task Manager', what: 'Tasks for a team', text: 'Everyone signs in and keeps track of their own tasks. An admin sees the tasks of all people.', made: 'React, ASP.NET Core and SQL Server', links: [allCode('TaskManager')], laptop: 'tasks-list', phones: ['tasks-phone'] },
+  { id: 'bakery', name: 'Sweet Dreams Bakery', what: 'A bakery shop', text: 'Look through cakes and cookies, search, and fill a cart. The shop can add products and change them.', made: 'React and Bootstrap', links: [code('Sweet-Dreams-Bakery')], laptop: 'bakery-products', phones: ['bakery-phone'] },
 ];
 
 export const apps: Project[] = [
