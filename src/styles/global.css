@@ -8,10 +8,10 @@
 
 :root {
   color-scheme: light;
-  --bg: #a9c5df;
+  --bg: #ffffff;
   --ink: #18131f;
-  --soft: #353043;
-  --panel: rgb(255 255 255 / 0.78);
+  --soft: #4a4456;
+  --panel: rgb(240 240 243 / 0.88);
   --line: rgb(24 19 31 / 0.16);
   --button: #18131f;
   --on-button: #fff;

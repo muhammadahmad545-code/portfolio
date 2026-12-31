@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Shape, Vector3 } from 'three';
+import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Shape, Vector3 } from 'three';
 import { Laptop, loadScreen, Phone } from './devices';
 import { LOOSE, poses, SCREENS, type Area, type DevicePose, type Pose } from './poses';
 import { Ribbon, type RibbonShape } from './ribbon';
@@ -88,6 +88,13 @@ export class Stage {
     );
     this.bar.position.set(0, 0.7, -0.02);
     this.bar.castShadow = this.bar.receiveShadow = true;
+
+    // Soft shadows along its top and bottom edge, so it is clear on a white page too.
+    const behind = shade([[-0.34, 0], [-0.2, 0.1], [-0.09, 0.26], [0, 0.46], [0.86, 0.46], [0.95, 0.26], [1.06, 0.1], [1.2, 0]]);
+    behind.position.z = -0.01;
+    const front = shade([[0, 0.3], [0.05, 0.15], [0.12, 0.05], [0.24, 0], [0.62, 0], [0.74, 0.05], [0.81, 0.15], [0.86, 0.3]]);
+    front.position.z = 0.044;
+    this.bar.add(behind, front);
 
     this.set.add(this.ribbon, this.bar, this.laptop, ...this.phones);
     this.studio.scene.add(this.set);
@@ -233,6 +240,24 @@ export class Stage {
       });
     });
   }
+}
+
+/** A dark layer with the slanted sides of the A bar. Each row has a height and a strength. */
+function shade(rows: [number, number][]): Mesh {
+  const at: number[] = [];
+  const colour: number[] = [];
+  const index: number[] = [];
+  rows.forEach(([y, strength], i) => {
+    const slant = (0.33 / 0.86) * y;
+    at.push(0.59 + slant, y, 0, 2.63 - slant, y, 0);
+    colour.push(0.09, 0.05, 0.12, strength, 0.09, 0.05, 0.12, strength);
+    if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+  });
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(at, 3));
+  g.setAttribute('color', new Float32BufferAttribute(colour, 4));
+  g.setIndex(index);
+  return new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
 }
 
 function place(g: Group, a: DevicePose, b: DevicePose, t: number, arrive: number): void {
