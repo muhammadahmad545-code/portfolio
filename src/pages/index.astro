@@ -2,8 +2,8 @@
 import LightSwitch from '../components/LightSwitch.astro';
 import Menu from '../components/Menu.astro';
 import Page from '../layouts/Page.astro';
-import Picker from '../components/Picker.astro';
-import { apps, chatCode, github, websites } from '../projects';
+import Showcase from '../components/Showcase.astro';
+import { github } from '../projects';
 const email = 'ahmadshafaqat545@gmail.com';
 const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 ---
@@ -25,72 +25,21 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
         <p class="role">Full Stack Web and Mobile Engineer</p>
         <p class="about">I build websites and Android apps, from the screens you touch to the server behind them.</p>
         <p class="actions">
-          <a class="button" href="#chat">See my work</a>
+          <a class="button" href="#websites">See my work</a>
           <a href={github}>GitHub</a>
           <a href={linkedin}>LinkedIn</a>
         </p>
       </div>
     </section>
 
-    <section id="chat" aria-labelledby="chat-title">
-      <div class="step" data-scene="chat">
+    <section id="websites" aria-labelledby="websites-title">
+      <div class="step" data-scene="chat-play" data-screens="gymverse-home,chat-phone-chat,,">
         <div class="text">
-          <h2 id="chat-title">Realtime Chat</h2>
-          <p>A complete chat for the browser and the phone: groups, direct messages, polls, events and shared lists. Everything appears at once for everyone.</p>
-          <p class="actions">
-            <a class="button" href="https://the-realtime-chat.pages.dev">Open it live</a>
-            <a href="/realtime-chat/">How it works</a>
-            <a href={chatCode}>See the code</a>
-          </p>
+          <h2 id="websites-title">Websites</h2>
+          <p>Complete websites, from the pages you see to the server and the database behind them.</p>
         </div>
       </div>
-      <div class="step" data-scene="chat-play">
-        <div class="text">
-          <h3>Play a game, split a bill</h3>
-          <p>Four in a row runs right inside the conversation, and the server checks every move. Write down who paid for dinner and the app works out who owes what.</p>
-        </div>
-      </div>
-      <div class="step" data-scene="chat-calls">
-        <div class="text">
-          <h3>Voice and video calls</h3>
-          <p>The server only introduces the two people. Sound and picture then go straight from one browser to the other.</p>
-          <p class="made">Built with React, NestJS, Socket.IO, WebRTC and MongoDB. More than 700 automated tests must pass before a new version goes online.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="gymverse" aria-labelledby="gym-title">
-      <div class="step" data-scene="gym">
-        <div class="text">
-          <h2 id="gym-title">GymVerse</h2>
-          <p>A complete website for a gym. Members follow training programs, trainers write them, and the owner runs everything from one place. It is a demo project, so try every part of it.</p>
-          <p class="actions">
-            <a class="button" href="https://the-gymverse.vercel.app">Open it live</a>
-            <a href="/gymverse/">How it works</a>
-            <a href={`${github}/gymverse`}>See the code</a>
-          </p>
-        </div>
-      </div>
-      <div class="step" data-scene="gym-train">
-        <div class="text">
-          <h3>Help during the training</h3>
-          <p>Choose a weight and see which plates go on the bar. Tick off each set, and the rest timer starts by itself.</p>
-        </div>
-      </div>
-      <div class="step" data-scene="gym-run">
-        <div class="text">
-          <h3>The gym in one place</h3>
-          <p>Who paid, whose membership ends soon, which trainer is waiting for approval: the owner sees it all and can act on it.</p>
-          <p class="made">Built with Angular, Node.js, Express, MongoDB and Three.js. More than 140 automated tests.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="websites" class="step" data-scene="websites" aria-labelledby="websites-title">
-      <div class="text">
-        <h2 id="websites-title">More websites</h2>
-        <Picker scene="websites" label="Choose a website" items={websites} />
-      </div>
+      <Showcase kind="website" more="More websites" scene="websites" />
     </section>
 
     <section id="apps" aria-labelledby="apps-title">
@@ -100,48 +49,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           <p>Small apps for everyday things. They are free, need no account, and keep your data on your phone.</p>
         </div>
       </div>
-      <div id="nearchat" class="step" data-scene="nearchat">
-        <div class="text">
-          <h3>Nearchat</h3>
-          <p>Chat and call without internet. Messages travel from phone to phone over Bluetooth and Wi-Fi until they reach your friend, and nobody on the way can read them.</p>
-          <p class="made">Built with Kotlin and Jetpack Compose.</p>
-          <p class="actions">
-            <a class="button" href={`${github}/nearchat/releases/latest`}>Get the app</a>
-            <a href="/nearchat/">How it works</a>
-            <a href={`${github}/nearchat`}>See the code</a>
-          </p>
-        </div>
-      </div>
-      <div id="relay" class="step" data-scene="relay">
-        <div class="text">
-          <h3>Relay</h3>
-          <p>Send files from your phone to any laptop or phone nearby. The laptop needs only a browser, and a broken connection continues where it stopped.</p>
-          <p class="made">Built with React Native and Kotlin.</p>
-          <p class="actions">
-            <a class="button" href={`${github}/relay/releases/latest`}>Get the app</a>
-            <a href="/relay/">How it works</a>
-            <a href={`${github}/relay`}>See the code</a>
-          </p>
-        </div>
-      </div>
-      <div id="gymdesk" class="step" data-scene="gymdesk">
-        <div class="text">
-          <h3>Gymdesk</h3>
-          <p>Made for a gym owner. It keeps members, fees and visits, and writes the payment reminders in English or Urdu.</p>
-          <p class="made">Built with Flutter.</p>
-          <p class="actions">
-            <a class="button" href={`${github}/gymdesk/releases/latest`}>Get the app</a>
-            <a href="/gymdesk/">How it works</a>
-            <a href={`${github}/gymdesk`}>See the code</a>
-          </p>
-        </div>
-      </div>
-      <div id="more-apps" class="step" data-scene="more">
-        <div class="text">
-          <h3>More apps</h3>
-          <Picker scene="more" label="Choose an app" items={apps} />
-        </div>
-      </div>
+      <Showcase kind="app" more="More apps" scene="more" />
     </section>
 
     <section id="experience" class="step" data-scene="experience" aria-labelledby="experience-title">

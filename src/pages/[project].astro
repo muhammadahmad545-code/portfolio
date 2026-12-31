@@ -1,7 +1,10 @@
 ---
+import Booking from '../components/demos/Booking.astro';
+import Cakes from '../components/demos/Cakes.astro';
 import Day from '../components/demos/Day.astro';
 import FeeDates from '../components/demos/FeeDates.astro';
 import Hour from '../components/demos/Hour.astro';
+import Lesson from '../components/demos/Lesson.astro';
 import Messages from '../components/demos/Messages.astro';
 import Paper from '../components/demos/Paper.astro';
 import Phones from '../components/demos/Phones.astro';
@@ -10,31 +13,33 @@ import Plates from '../components/demos/Plates.astro';
 import Rounds from '../components/demos/Rounds.astro';
 import TakeBack from '../components/demos/TakeBack.astro';
 import LightSwitch from '../components/LightSwitch.astro';
+import Links from '../components/Links.astro';
 import Page from '../layouts/Page.astro';
 import Picker from '../components/Picker.astro';
 import '../styles/demos.css';
-import { websites } from '../projects';
-import { stories, type Part, type Story } from '../stories';
+import { ownLinks, place, projects, screensOf, type Project } from '../projects';
+import { stories } from '../stories';
 
 export function getStaticPaths() {
-  return stories.map((story, i) => ({ params: { project: story.id }, props: { story, next: stories[(i + 1) % stories.length]! } }));
+  return projects.map((project, i) => ({ params: { project: project.id }, props: { project, next: projects[(i + 1) % projects.length]! } }));
 }
-interface Props { story: Story; next: Story }
-const { story, next } = Astro.props;
+interface Props { project: Project; next: Project }
+const { project, next } = Astro.props;
+const story = stories[project.id]!;
+const back = `/#${place(project)}`;
 
-/** The part of the main page that shows this project. */
-const own = ['gymverse', 'nearchat', 'relay', 'gymdesk'];
-const place = story.id === 'realtime-chat' ? 'chat' : own.includes(story.id) ? story.id : websites.some((w) => w.id === story.id) ? 'websites' : 'more-apps';
-const back = `/#${place}`;
-const parts: (Part | 'demo')[] = [...story.before, ...(story.demo ? ['demo' as const] : []), ...story.after];
+/** Pages of the same kind have the same pictures in the same order. A laptop needs other pictures than phones. */
+const scenes = project.kind === 'website'
+  ? { first: 'chat', problem: 'gym-train', people: 'chat-play', screens: 'websites', hard: 'chat-calls', good: 'gym-run' }
+  : { first: project.laptop ? 'relay' : 'gymdesk', problem: 'nearchat', people: 'solo', screens: 'more', hard: 'apps', good: 'flat' };
 
 const demos: Record<string, typeof Plates> = {
-  'realtime-chat': Messages, gymverse: Plates, nearchat: Phones, relay: Pieces, gymdesk: FeeDates,
-  autopilot: Day, notivault: TakeBack, scanly: Paper, clocked: Hour, plania: Rounds,
+  'realtime-chat': Messages, gymverse: Plates, doctorbook: Booking, dotnet: Lesson, bakery: Cakes,
+  nearchat: Phones, relay: Pieces, gymdesk: FeeDates, plania: Rounds, clocked: Hour, autopilot: Day, notivault: TakeBack, scanly: Paper,
 };
-const Demo = demos[story.id]!;
+const Demo = demos[project.id]!;
 ---
-<Page title={`${story.name}, by Muhammad Ahmad`} description={story.about}>
+<Page title={`${project.name}, by Muhammad Ahmad`} description={story.about}>
   <canvas id="stage" aria-hidden="true"></canvas>
 
   <header class="top">
@@ -45,47 +50,80 @@ const Demo = demos[story.id]!;
     </div>
   </header>
 
-  <main id="main" data-project={story.id}>
-    <section class="step first" data-scene={story.scene} data-screens={story.screens.join()}>
+  <main id="main" data-project={project.id}>
+    <section class="step first" data-scene={scenes.first} data-screens={screensOf(project)}>
       <div class="text">
-        <h1>{story.name}</h1>
-        <p class="what">{story.what}</p>
-        <p class="actions">
-          {story.links.map((l, i) => <a class:list={{ button: i === 0 }} href={l.to}>{l.name}</a>)}
-        </p>
-        <p class="made">Built with {story.made}.</p>
+        <h1>{project.name}</h1>
+        <p class="what">{project.line}</p>
+        <Links links={ownLinks(project)} />
+        <p class="made">Built with {project.made}.</p>
       </div>
     </section>
 
-    {parts.map((part) => part === 'demo' ? (
-      <section class="over" aria-labelledby="demo-title">
-        <div class="lead">
-          <h2 id="demo-title">{story.demo!.title}</h2>
-          <p>{story.demo!.text}</p>
-        </div>
-        <Demo />
-      </section>
-    ) : (
-      <section class="step" data-scene={part.scene} data-screens={part.screens?.join()}>
-        <div class="text">
-          <h2>{part.title}</h2>
-          {part.text.map((t) => <p>{t}</p>)}
-          {part.choices && <Picker scene={part.scene} label="Choose a screen" items={part.choices} />}
-        </div>
-      </section>
-    ))}
-
-    <section class="step" data-scene={story.limits.scene} data-screens={story.limits.screens.join()}>
+    <section class="step" data-scene={scenes.problem} data-screens={story.pictures.problem.join()}>
       <div class="text">
-        <h2>What it cannot do</h2>
-        <ul>{story.limits.list.map((t) => <li>{t}</li>)}</ul>
+        <h2>The problem</h2>
+        {story.problem.map((t) => <p>{t}</p>)}
+      </div>
+    </section>
+
+    <section class="step" data-scene={scenes.people} data-screens={story.pictures.people.join()}>
+      <div class="text">
+        <h2>Who it is for</h2>
+        <ul>{story.people.map(([who, does]) => <li><b>{who}</b> {does}</li>)}</ul>
+      </div>
+    </section>
+
+    <section class="over" aria-labelledby="features-title">
+      <div class="lead"><h2 id="features-title">Everything it does</h2></div>
+      <div class="groups">
+        {story.features.map(([name, items]) => (
+          <div>
+            <h3>{name}</h3>
+            <ul>{items.map((t) => <li>{t}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="step" data-scene={scenes.screens}>
+      <div class="text">
+        <h2>Look inside</h2>
+        <Picker scene={scenes.screens} label="Choose a screen" items={story.screens} />
+      </div>
+    </section>
+
+    <section class="over" aria-labelledby="demo-title">
+      <div class="lead">
+        <h2 id="demo-title">Try it: {story.demo.title}</h2>
+        <p>{story.demo.text}</p>
+      </div>
+      <Demo />
+    </section>
+
+    <section class="step" data-scene={scenes.hard} data-screens={story.pictures.hard.join()}>
+      <div class="text">
+        <h2>The hard part</h2>
+        {story.hard.map((t) => <p>{t}</p>)}
+      </div>
+    </section>
+
+    <section class="over" aria-labelledby="tech-title">
+      <div class="lead"><h2 id="tech-title">How it is built</h2></div>
+      <dl>{story.tech.map(([name, text]) => <div><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+    </section>
+
+    <section class="step" data-scene={scenes.good} data-screens={story.pictures.good.join()}>
+      <div class="text">
+        <h2>Good to know</h2>
+        <ul>{story.good.map((t) => <li>{t}</li>)}</ul>
       </div>
     </section>
 
     <section class="step end" data-scene="contact" data-screens=",,,">
       <div class="text">
         <h2>Next: {next.name}</h2>
-        <p>{next.what}</p>
+        <p>{next.line}</p>
         <p class="actions">
           <a class="button" href={`/${next.id}/`}>Open {next.name}</a>
           <a href={back}>All work</a>
@@ -107,6 +145,17 @@ const Demo = demos[story.id]!;
   .back:hover { box-shadow: inset 0 0 0 2px var(--line); }
 
   ul { margin: 1.4rem 0 0; padding: 0; list-style: none; display: grid; gap: 1rem; font-size: 1.125rem; }
+  .text li b { display: block; }
+
+  .groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2rem, 5svh, 3.2rem) clamp(1.8rem, 4vw, 4rem); margin-top: clamp(1.8rem, 4.5svh, 3rem); }
+  .groups > div { border-top: 3px solid var(--ink); padding-top: 0.9rem; }
+  .groups h3 { font-size: 1.45rem; letter-spacing: -0.015em; }
+  .groups ul { margin-top: 0.8rem; gap: 0.55rem; font-size: 1.05rem; line-height: 1.4; }
+
+  dl { margin: clamp(1.4rem, 3.5svh, 2.4rem) 0 0; }
+  dl > div { display: grid; grid-template-columns: minmax(9rem, 16rem) minmax(0, 1fr); gap: 0.3rem 1.5rem; padding: 1.05rem 0; border-top: 1px solid var(--line); font-size: 1.2rem; }
+  dt { font-weight: 750; }
+  dd { margin: 0; }
 
   /* The part to try lies over the 3D picture. */
   .over { position: relative; z-index: 3; background: var(--bg); transition: background-color 0.7s ease; padding: clamp(5rem, 11svh, 8rem) var(--gutter); }
@@ -114,6 +163,11 @@ const Demo = demos[story.id]!;
   .lead h2 { max-width: 22ch; }
   .lead p { margin-top: 1rem; font-size: 1.2rem; max-width: 38rem; }
 
+  @media (max-width: 62rem) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 40rem) {
+    .groups { grid-template-columns: minmax(0, 1fr); }
+    dl > div { grid-template-columns: minmax(0, 1fr); font-size: 1.1rem; }
+  }
   @media (max-aspect-ratio: 85/100) {
     .first { padding-top: 54svh; min-height: 100svh; }
     .first .text { width: 100%; max-width: 36rem; }

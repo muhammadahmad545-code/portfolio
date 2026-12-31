@@ -1,5 +1,6 @@
 ---
 import type { Choice } from '../projects';
+import Links from './Links.astro';
 interface Props { scene: string; label: string; items: Choice[] }
 const { scene, label, items } = Astro.props;
 ---
@@ -16,14 +17,10 @@ const { scene, label, items } = Astro.props;
   <div class="cards">
     {items.map((p, i) => (
       <article data-card={p.id} class:list={{ on: i === 0 }}>
-        <h4>{p.what}</h4>
+        <h4 class="kind">{p.what}</h4>
         <p>{p.text}</p>
         {p.made && <p class="made">Built with {p.made}.</p>}
-        {p.links && (
-          <p class="actions">
-            {p.links.map((l, n) => <a class:list={{ button: n === 0 }} href={l.to} aria-label={`${l.name}, ${p.name}`}>{l.name}</a>)}
-          </p>
-        )}
+        {p.links && <Links links={p.links} of={p.name} />}
       </article>
     ))}
   </div>
@@ -48,7 +45,6 @@ const { scene, label, items } = Astro.props;
     fieldset { margin-top: 0.7rem; }
     span { padding: 0.35rem 0.6rem; font-size: 0.9rem; }
     .cards { margin-top: 0.4rem; }
-    h4 { font-size: 1.05rem; margin-top: 0.8rem; }
   }
 </style>
 

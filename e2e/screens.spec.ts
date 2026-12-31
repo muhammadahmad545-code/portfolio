@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { poses } from '../src/scene/poses';
-import { stories } from '../src/stories';
+import { projects } from '../src/projects';
 
 const sizes = [
   [320, 568], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768],
@@ -49,7 +49,7 @@ test('the chosen light is remembered', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Evening' })).toBeChecked();
 });
 
-const pages = ['/', ...stories.map((s) => `/${s.id}/`)];
+const pages = ['/', ...projects.map((s) => `/${s.id}/`)];
 
 for (const path of pages) {
   test(`every picture of ${path} has a 3D scene and its screens`, async ({ page, request }) => {

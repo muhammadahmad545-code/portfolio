@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addMonths, feeDates, limitState, Mesh, nextRound, platesPerSide, prayerMinutes, sessions, silentFor, sunHeight } from '../src/demos/rules';
+import { addMonths, feeDates, findCakes, limitState, Mesh, nextRound, platesPerSide, prayerMinutes, sessions, silentFor, sunHeight, total, visits } from '../src/demos/rules';
 import { analyze } from '../src/demos/scanly';
+import { place, projects } from '../src/projects';
 import { stories } from '../src/stories';
 
 const day = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -82,7 +83,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], 
     // Only the layout counts here, and drawing 3D on every page is slow on GitHub.
     await without3D(page);
     await page.setViewportSize({ width, height });
-    for (const { id } of stories) {
+    for (const { id } of projects) {
       await page.goto(`/${id}/`);
       await page.evaluate(() => document.fonts.ready);
       const wrong = await page.evaluate(() => {
@@ -101,14 +102,41 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], 
   });
 }
 
-test('every project page leads back and to the next one', async ({ request }) => {
+test('visits: the hours of a doctor are cut into times that fit', () => {
+  expect(visits(540, 660, 30)).toEqual([[540, 570], [570, 600], [600, 630], [630, 660]]);
+  expect(visits(540, 640, 45)).toEqual([[540, 585], [585, 630], [630, 640]]);
+});
+
+test('bakery: search, kinds and the total', () => {
+  const all = [
+    { id: '1', name: 'Chocolate Cake', kind: 'Cake', price: 15, available: false },
+    { id: '2', name: 'Chocolate Chip', kind: 'Cookie', price: 4.5, available: true },
+  ];
+  expect(findCakes(all, 'CHOC', 'all')).toHaveLength(2);
+  expect(findCakes(all, '', 'Cake').map((c) => c.id)).toEqual(['1']);
+  expect(findCakes(all, '', 'available').map((c) => c.id)).toEqual(['2']);
+  expect(total(all)).toBe('19.50');
+});
+
+test('the main page and the project pages have the same order', async ({ request }) => {
   const main = await (await request.get('/')).text();
-  for (const [i, { id }] of stories.entries()) {
+  const order = [...main.matchAll(/href="\/([\w-]+)\/"[^>]*>How it works/g)].map((m) => m[1]);
+  expect(order).toEqual(projects.map((p) => p.id));
+  expect(Object.keys(stories).sort()).toEqual([...order].sort());
+  for (const [i, p] of projects.entries()) {
+    const html = await (await request.get(`/${p.id}/`)).text();
+    expect(html).toContain(`href="/#${place(p)}"`);
+    expect(main).toContain(`id="${place(p)}"`);
+    expect(html).toContain(`Next: ${projects[(i + 1) % projects.length]!.name}`);
+  }
+});
+
+test('every project page has the same parts', async ({ request }) => {
+  for (const { id } of projects) {
     const html = await (await request.get(`/${id}/`)).text();
-    const back = /href="\/#([\w-]+)"[^>]*>All work/.exec(html)?.[1];
-    expect(main).toContain(`id="${back}"`);
-    expect(main).toContain(`href="/${id}/"`);
-    expect(html).toContain(`href="/${stories[(i + 1) % stories.length]!.id}/"`);
+    const parts = [...html.matchAll(/<h2[^>]*>([^<:]+)/g)].map((m) => m[1]);
+    expect(parts, id).toEqual(['The problem', 'Who it is for', 'Everything it does', 'Look inside', 'Try it', 'The hard part', 'How it is built', 'Good to know', 'Next']);
+    expect(html, id).toContain('class="board');
   }
 });
 
@@ -200,6 +228,34 @@ test('a paper, an hour on the phone and a late task', async ({ page }) => {
   await page.locator('.days [aria-pressed=true]').press('ArrowUp');
   await expect(page.locator('.days [aria-pressed=true]')).toBeFocused();
   await expect(page.locator('.rounds .tell')).toContainText('30 days late');
+});
+
+test('a taken time, a new lesson and a full cart', async ({ page }) => {
+  await without3D(page);
+  await page.goto('/doctorbook/');
+  await page.getByRole('button', { name: 'Sara, 9:30 to 10:00, Free' }).click();
+  await expect(page.getByRole('button', { name: 'Ali, 9:30 to 10:00, Free' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Accept Sara at 9:30' }).click();
+  await expect(page.getByRole('button', { name: 'Ali, 9:30 to 10:00, Taken' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Sara, 9:30 to 10:00, Yours' })).toBeVisible();
+
+  await page.goto('/dotnet/');
+  await page.getByRole('textbox', { name: 'Title' }).fill('<i>Loops</i>');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.locator('.news:visible')).toHaveCount(2);
+  await page.locator('.news').first().click();
+  await expect(page.locator('.lesson article h4').first()).toHaveText('<i>Loops</i>');
+  await expect(page.locator('.news:visible')).toHaveCount(1);
+
+  await page.goto('/bakery/');
+  await page.getByRole('searchbox').fill('choc');
+  await expect(page.locator('.list li')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Add to cart, Chocolate Cake' }).click();
+  await page.getByRole('button', { name: 'Add to cart, Chocolate Cake' }).click();
+  await page.getByRole('button', { name: 'Mark as sold out, Chocolate Chip' }).click();
+  await expect(page.getByRole('button', { name: 'Out of stock, Chocolate Chip' })).toBeDisabled();
+  await expect(page.locator('.cart output')).toHaveText('1');
+  await expect(page.locator('.sum')).toContainText('$15.00');
 });
 
 test('going back shows the project that was open', async ({ page }) => {

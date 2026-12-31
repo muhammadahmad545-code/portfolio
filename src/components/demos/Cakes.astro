@@ -1,0 +1,128 @@
+<div class="board cakes">
+  <div class="find">
+    <input type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off" />
+    <fieldset>
+      <legend>Kind</legend>
+      {[['all', 'All'], ['Cake', 'Cakes'], ['Pastry', 'Pastries'], ['Cookie', 'Cookies'], ['available', 'Available']].map(([v, name], i) => (
+        <label><input type="radio" name="kind" value={v} checked={i === 0} /><span>{name}</span></label>
+      ))}
+    </fieldset>
+  </div>
+  <div class="shop">
+    <ul class="list" aria-label="Products"></ul>
+    <section class="cart" aria-label="Your cart">
+      <h3>Your cart <output>0</output></h3>
+      <ul></ul>
+      <p class="sum">Total <b>$0.00</b></p>
+    </section>
+  </div>
+  <p class="tell" role="status">Put something in the cart.</p>
+</div>
+
+<style>
+  .find { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; }
+  input[type='search'] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.85rem; width: 16rem; max-width: 100%; }
+  .shop { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.2rem; align-items: start; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; min-height: 21rem; align-content: start; }
+  .list :global(li) { background: #eff8f0; color: #10291a; border-radius: 14px; padding: 0.9rem 1rem; }
+  .list :global(li.out) { background: #ecebe8; }
+  .list :global(b), .cart :global(b) { font-weight: 700; }
+  .list :global(p) { margin: 0.1rem 0 0.7rem; }
+  .list :global(button) { font: inherit; font-weight: 650; border: 0; border-radius: 8px; padding: 0.55rem 0.8rem; cursor: pointer; }
+  .list :global(.add) { width: 100%; background: #1c7a3a; color: #fff; }
+  .list :global(.add:disabled) { background: #6a6963; cursor: default; }
+  .list :global(.mark) { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; padding: 0.55rem 0 0; font-weight: 550; }
+  .list :global(.none) { grid-column: 1 / -1; background: var(--panel); color: var(--ink); }
+  .cart { background: #1c5a30; color: #fff; border-radius: 18px; padding: 1rem 1.1rem; }
+  .cart h3 { font-size: 1.25rem; letter-spacing: 0; display: flex; justify-content: space-between; }
+  .cart output { background: #fff; color: #1c5a30; border-radius: 8px; min-width: 1.9em; text-align: center; font-size: 1.05rem; padding: 0.1rem 0.4rem; }
+  .cart ul { min-height: 7rem; margin: 0.8rem 0; }
+  .cart :global(li) { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; border-top: 1px solid rgb(255 255 255 / 0.25); padding: 0.35rem 0; }
+  .cart :global(li button) { font: inherit; font-size: 0.95rem; color: #fff; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; padding: 0.45rem 0; cursor: pointer; }
+  .sum { display: flex; justify-content: space-between; font-size: 1.2rem; border-top: 2px solid #fff; padding-top: 0.6rem; }
+  @media (max-width: 62rem) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 48rem) { .shop { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 22rem) { .list :global(li) { padding: 0.8rem 0.7rem; } }
+</style>
+
+<script>
+  import { findCakes, total, type Cake } from '../../demos/rules';
+  const board = document.querySelector<HTMLElement>('.cakes');
+  if (board) {
+    const all: Cake[] = [
+      { id: '1', name: 'Chocolate Cake', kind: 'Cake', price: 15, available: true },
+      { id: '2', name: 'Lemon Cake', kind: 'Cake', price: 14, available: false },
+      { id: '3', name: 'Croissant', kind: 'Pastry', price: 3, available: true },
+      { id: '4', name: 'Apple Turnover', kind: 'Pastry', price: 4, available: true },
+      { id: '5', name: 'Chocolate Chip', kind: 'Cookie', price: 5, available: true },
+      { id: '6', name: 'Oat Cookie', kind: 'Cookie', price: 4.5, available: true },
+    ];
+    const search = board.querySelector<HTMLInputElement>('[type=search]')!;
+    const say = (t: string) => { board.querySelector('.tell')!.textContent = t; };
+    let cart: Cake[] = [];
+
+    const button = (className: string, text: string, label: string, act: string, id: string) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className, textContent: text });
+      b.setAttribute('aria-label', label);
+      b.dataset.act = act;
+      b.dataset.id = id;
+      return b;
+    };
+    const draw = () => {
+      const kind = board.querySelector<HTMLInputElement>('[name=kind]:checked')!.value;
+      const rows = findCakes(all, search.value.trim(), kind).map((c) => {
+        const li = document.createElement('li');
+        li.className = c.available ? '' : 'out';
+        const add = button('add', c.available ? 'Add to cart' : 'Out of stock', `${c.available ? 'Add to cart' : 'Out of stock'}, ${c.name}`, 'add', c.id);
+        add.disabled = !c.available;
+        li.append(
+          Object.assign(document.createElement('b'), { textContent: c.name }),
+          Object.assign(document.createElement('p'), { textContent: `$${c.price.toFixed(2)}` }),
+          add,
+          button('mark', c.available ? 'Mark as sold out' : 'Back in stock', `${c.available ? 'Mark as sold out' : 'Back in stock'}, ${c.name}`, 'mark', c.id),
+        );
+        return li;
+      });
+      const none = Object.assign(document.createElement('li'), { className: 'none', textContent: 'Nothing found. Try another word.' });
+      board.querySelector('.list')!.replaceChildren(...(rows.length ? rows : [none]));
+      board.querySelector('.cart ul')!.replaceChildren(...cart.map((c) => {
+        const li = document.createElement('li');
+        li.append(`${c.name}, $${c.price.toFixed(2)}`, button('', 'Remove', `Remove ${c.name}`, 'remove', c.id));
+        return li;
+      }));
+      board.querySelector('.cart output')!.textContent = String(cart.length);
+      board.querySelector('.sum b')!.textContent = `$${total(cart)}`;
+    };
+
+    board.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('[data-act]');
+      if (!b) return;
+      const { act, id } = b.dataset;
+      const c = all.find((x) => x.id === id)!;
+      if (act === 'add') {
+        const has = cart.includes(c);
+        if (!has) cart.push(c);
+        say(has ? `${c.name} is already in the cart.` : `${c.name} is in the cart. The number and the total change at once.`);
+      } else if (act === 'remove') {
+        cart = cart.filter((x) => x !== c);
+        say(`${c.name} is out of the cart again.`);
+      } else {
+        c.available = !c.available;
+        say(c.available ? `${c.name} is back. Customers can put it in the cart again.` : `${c.name} is sold out. Nobody can put it in the cart now.`);
+      }
+      draw();
+      (board.querySelector<HTMLElement>(`[data-act=${act}][data-id="${id}"]:not(:disabled)`) ?? search).focus({ preventScroll: true });
+    });
+    search.addEventListener('input', () => {
+      board.querySelector<HTMLInputElement>('[name=kind][value=all]')!.checked = true;
+      draw();
+    });
+    board.addEventListener('change', (e) => {
+      if ((e.target as HTMLInputElement).name !== 'kind') return;
+      search.value = '';
+      draw();
+    });
+    draw();
+  }
+</script>

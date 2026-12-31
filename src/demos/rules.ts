@@ -182,3 +182,22 @@ export function nextRound(due: Date, repeat: Repeat, finished: Date): { next: Da
   }
   return { next, skipped };
 }
+
+/** doctorBook: cuts the hours of a doctor into visits, in minutes since midnight. What is left at the end is a shorter one. */
+export function visits(from: number, to: number, minutes: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let at = from; at < to; at += minutes) out.push([at, Math.min(at + minutes, to)]);
+  return out;
+}
+
+export interface Cake { id: string; name: string; kind: string; price: number; available: boolean }
+
+/** Sweet Dreams Bakery: the list for a word, a kind, or only what is available. */
+export function findCakes(all: Cake[], word: string, kind: string): Cake[] {
+  if (word) return all.filter((c) => c.name.toLowerCase().includes(word.toLowerCase()));
+  if (kind === 'available') return all.filter((c) => c.available);
+  return kind === 'all' ? all : all.filter((c) => c.kind === kind);
+}
+
+/** Sweet Dreams Bakery: each product is in the cart once. */
+export const total = (cart: Cake[]) => cart.reduce((sum, c) => sum + c.price, 0).toFixed(2);

@@ -1,0 +1,26 @@
+---
+import { projects, screensOf, type Project } from '../projects';
+import Links from './Links.astro';
+import Picker from './Picker.astro';
+/** All projects of one kind: some with their own part, then the others to choose from. */
+interface Props { kind: Project['kind']; more: string; scene: string }
+const { kind, more, scene } = Astro.props;
+const all = projects.filter((p) => p.kind === kind);
+---
+{all.filter((p) => p.scene).map((p) => (
+  <div id={p.id} class="step" data-scene={p.scene} data-screens={screensOf(p)}>
+    <div class="text">
+      <h3>{p.name}</h3>
+      <p class="kind">{p.what}</p>
+      <p>{p.text}</p>
+      <p class="made">Built with {p.made}.</p>
+      <Links links={p.links} of={p.name} />
+    </div>
+  </div>
+))}
+<div id={`more-${kind}s`} class="step" data-scene={scene}>
+  <div class="text">
+    <h3>{more}</h3>
+    <Picker scene={scene} label={`Choose one: ${more}`} items={all.filter((p) => !p.scene)} />
+  </div>
+</div>

@@ -22,3 +22,7 @@
 .board fieldset input:checked + span { background: var(--button); color: var(--on-button); }
 .board fieldset input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 3px; }
 .board legend, .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* On a phone the parts are taller than the screen, so the answer stays in view. */
+@media (max-width: 48rem) {
+  .tell { position: sticky; bottom: 0; z-index: 2; background: var(--bg); padding: 0.7rem 0; font-size: 1.05rem; }
+}

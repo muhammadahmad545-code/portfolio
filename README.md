@@ -23,10 +23,11 @@ npm run dev
 ## Add a project
 
 1. Put its real screens in `public/screens` as `.webp` files, 1280 x 800 for the laptop and 780 wide for a phone.
-2. Add an entry to `src/projects.ts`: `websites` or `apps`.
+2. Add it to `src/projects.ts`. The order there is the order everywhere.
+3. Write its page in `src/stories.ts`, and add a part to try in `src/components/demos`.
 
-The page and the 3D devices take it from there. `npm test` checks that every screen exists.
+The pages and the 3D devices take it from there. `npm test` checks the order, the parts of each page and that every screen exists.
 
 ## Project pages
 
-Each project has its own page, written in `src/stories.ts`: the problem, what it does, the hard part, more screens and what it cannot do. Most pages have a part to try in the middle (`src/components/demos`). It follows the same rules as the real project; the rules are in `src/demos/rules.ts` and have tests.
+Each project has its own page, and all pages have the same parts in the same order: the problem, who it is for, everything it does, screens, a part to try, the hard part, how it is built and what is good to know. The parts to try follow the rules of the real projects; the rules are in `src/demos/rules.ts` and have tests.
