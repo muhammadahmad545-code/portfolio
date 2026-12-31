@@ -48,7 +48,11 @@ a { color: inherit; text-underline-offset: 0.25em; text-decoration-thickness: 1p
 .skip { position: fixed; left: 1rem; top: -5rem; z-index: 20; background: var(--button); color: var(--on-button); padding: 0.7rem 1rem; border-radius: 8px; }
 .skip:focus { top: 1rem; }
 
+/* One page fades into the next. */
+@view-transition { navigation: auto; }
+
 @media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

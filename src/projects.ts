@@ -2,14 +2,20 @@
  * The projects that visitors can choose on the main page.
  * To add one: put its real screens in `public/screens` and add an entry here.
  */
-export interface Project {
+export interface Project extends Choice {
+  made: string;
+  links: { name: string; to: string }[];
+}
+
+/** Something the visitor can choose, with the screens that go with it. */
+export interface Choice {
   id: string;
   name: string;
   what: string;
   text: string;
-  made: string;
+  made?: string;
   /** The first link is the main button. */
-  links: { name: string; to: string }[];
+  links?: { name: string; to: string }[];
   /** Screen on the laptop. */
   laptop?: string;
   /** Screens on the phones, the front one first. */

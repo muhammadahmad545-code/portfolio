@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { apps, websites } from '../src/projects';
 import { poses } from '../src/scene/poses';
+import { stories } from '../src/stories';
 
 const sizes = [
   [320, 568], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768],
@@ -49,18 +49,20 @@ test('the chosen light is remembered', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Evening' })).toBeChecked();
 });
 
-test('every picture of the page has a 3D scene', async ({ page }) => {
-  await page.goto('/');
-  const used = await page.locator('[data-scene]').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.scene!));
-  expect(used.filter((name) => !poses(false)[name])).toEqual([]);
-  expect(new Set(used).size).toBe(used.length);
-});
+const pages = ['/', ...stories.map((s) => `/${s.id}/`)];
 
-test('every screen that is shown exists', async ({ page, request }) => {
-  await page.goto('/');
-  const names = new Set([...Object.values(poses(false)).flatMap((p) => p.screens), ...[...apps, ...websites].flatMap((p) => [...p.phones, ...(p.laptop ? [p.laptop] : [])])]);
-  for (const name of names) expect((await request.get(`/screens/${name}.webp`)).status(), name).toBe(200);
-});
+for (const path of pages) {
+  test(`every picture of ${path} has a 3D scene and its screens`, async ({ page, request }) => {
+    await page.goto(path);
+    const used = await page.locator('[data-scene]').evaluateAll((all) => all.map((e) => ({ ...(e as HTMLElement).dataset })));
+    const all = poses(false);
+    expect(used.filter((d) => !all[d.scene!])).toEqual([]);
+    expect(new Set(used.map((d) => d.scene)).size).toBe(used.length);
+    const picks = await page.locator('input[data-pick]').evaluateAll((all) => all.flatMap((e) => [(e as HTMLElement).dataset.laptop, ...(e as HTMLElement).dataset.phones!.split(' ')]));
+    const names = new Set([...used.flatMap((d) => d.screens?.split(',') ?? all[d.scene!]!.screens), ...picks].filter(Boolean));
+    for (const name of names) expect((await request.get(`/screens/${name}.webp`)).status(), name).toBe(200);
+  });
+}
 
 test('choosing an app shows its own text', async ({ page }) => {
   await page.goto('/');

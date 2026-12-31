@@ -39,6 +39,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           <p>A complete chat for the browser and the phone: groups, direct messages, polls, events and shared lists. Everything appears at once for everyone.</p>
           <p class="actions">
             <a class="button" href="https://the-realtime-chat.pages.dev">Open it live</a>
+            <a href="/realtime-chat/">How it works</a>
             <a href={chatCode}>See the code</a>
           </p>
         </div>
@@ -65,6 +66,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           <p>A complete website for a gym. Members follow training programs, trainers write them, and the owner runs everything from one place. It is a demo project, so try every part of it.</p>
           <p class="actions">
             <a class="button" href="https://the-gymverse.vercel.app">Open it live</a>
+            <a href="/gymverse/">How it works</a>
             <a href={`${github}/gymverse`}>See the code</a>
           </p>
         </div>
@@ -98,35 +100,38 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           <p>Small apps for everyday things. They are free, need no account, and keep your data on your phone.</p>
         </div>
       </div>
-      <div class="step" data-scene="nearchat">
+      <div id="nearchat" class="step" data-scene="nearchat">
         <div class="text">
           <h3>Nearchat</h3>
           <p>Chat and call without internet. Messages travel from phone to phone over Bluetooth and Wi-Fi until they reach your friend, and nobody on the way can read them.</p>
           <p class="made">Built with Kotlin and Jetpack Compose.</p>
           <p class="actions">
             <a class="button" href={`${github}/nearchat/releases/latest`}>Get the app</a>
+            <a href="/nearchat/">How it works</a>
             <a href={`${github}/nearchat`}>See the code</a>
           </p>
         </div>
       </div>
-      <div class="step" data-scene="relay">
+      <div id="relay" class="step" data-scene="relay">
         <div class="text">
           <h3>Relay</h3>
           <p>Send files from your phone to any laptop or phone nearby. The laptop needs only a browser, and a broken connection continues where it stopped.</p>
           <p class="made">Built with React Native and Kotlin.</p>
           <p class="actions">
             <a class="button" href={`${github}/relay/releases/latest`}>Get the app</a>
+            <a href="/relay/">How it works</a>
             <a href={`${github}/relay`}>See the code</a>
           </p>
         </div>
       </div>
-      <div class="step" data-scene="gymdesk">
+      <div id="gymdesk" class="step" data-scene="gymdesk">
         <div class="text">
           <h3>Gymdesk</h3>
           <p>Made for a gym owner. It keeps members, fees and visits, and writes the payment reminders in English or Urdu.</p>
           <p class="made">Built with Flutter.</p>
           <p class="actions">
             <a class="button" href={`${github}/gymdesk/releases/latest`}>Get the app</a>
+            <a href="/gymdesk/">How it works</a>
             <a href={`${github}/gymdesk`}>See the code</a>
           </p>
         </div>
@@ -180,14 +185,6 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 </Page>
 
 <style>
-  #stage { position: fixed; inset: 0; width: 100%; height: 100lvh; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
-  #stage:global(.on) { opacity: 1; }
-
-  .top { position: fixed; z-index: 5; inset: 0 0 auto; padding: 1.1rem var(--gutter); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-  .top > :global(*) { pointer-events: auto; }
-  .brand { display: flex; align-items: center; padding: 0.35rem 0.6rem; margin-left: -0.6rem; border-radius: 10px; background: var(--panel); backdrop-filter: blur(10px); }
-  .brand img { display: block; }
-
   .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(5rem, 11svh, 7.5rem) var(--gutter) clamp(1.5rem, 5svh, 3rem); }
   /* The name is wide enough to fill the page and stands behind the ribbon. */
   h1 { font-weight: 800; font-stretch: 125%; font-size: calc((100vw - 2 * var(--gutter)) / 11.5); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; position: relative; z-index: 0; }
@@ -196,64 +193,31 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   .role { font-weight: 700; font-size: 1.35rem; line-height: 1.2; text-wrap: balance; }
   .about { color: var(--soft); margin-top: 0.6rem; }
 
-  :global(.actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.4rem; margin-top: 1.4rem; font-weight: 550; }
-  :global(.button) { background: var(--button); color: var(--on-button); text-decoration: none; padding: 0.85rem 1.35rem; border-radius: 10px; transition: transform 0.2s ease; }
-  :global(.button):hover { transform: translateY(-2px); }
-  :global(.button):active { transform: none; }
-
-  .step { min-height: 125svh; display: flex; align-items: center; padding: 0 var(--gutter); position: relative; z-index: 2; }
-  .text { width: min(24rem, 38vw); }
-  h2 { font-weight: 800; font-stretch: 118%; font-size: clamp(2.4rem, 4.4vw, 4.2rem); line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance; }
-  h3 { font-weight: 750; font-stretch: 112%; font-size: clamp(1.8rem, 2.9vw, 2.7rem); line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
-  .text :global(p:not(.actions)) { margin-top: 1rem; font-size: 1.125rem; }
-  .text :global(.made) { color: var(--soft); }
-  .end { min-height: 100svh; }
   /* A menu link stops where the part is in the middle of the window. */
-  section[id] { scroll-margin-top: -12.5svh; }
-  section.end { scroll-margin-top: 0; }
+  main [id] { scroll-margin-top: -12.5svh; }
+  main .end { scroll-margin-top: 0; }
 
-  .tools { display: flex; gap: 0.6rem; align-items: stretch; }
   .small { font-size: 1.3rem; font-stretch: 100%; letter-spacing: -0.01em; margin-top: 1.7rem; }
-  .text .when { color: var(--soft); margin-top: 0.25rem; font-size: 1rem; }
+  .text p.when { color: var(--soft); margin-top: 0.25rem; font-size: 1rem; }
   .text .when + p { margin-top: 0.6rem; }
   dl { margin: 1.4rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem 1.3rem; }
   dt { font-weight: 700; }
   dd { margin: 0; }
 
-  /* Upright screens: the picture is above, the text below it. */
   @media (max-aspect-ratio: 85/100) {
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 7.05); }
     h1 span { display: block; }
     .hero { gap: max(58vw, 34svh); justify-content: flex-start; }
     .intro { max-width: none; }
-    .step { align-items: flex-start; padding-top: 65svh; padding-bottom: 14svh; }
-    .end { min-height: 125svh; }
-    .text { width: 100%; max-width: 36rem; }
-    .top { align-items: stretch; }
-    .brand { margin-left: 0; }
   }
 
-  @media (max-width: 23rem) {
-    .top { padding-inline: 0.6rem; }
-    .tools { gap: 0.35rem; }
-    .brand { padding-inline: 0.4rem; }
-    .brand img { width: 40px; height: auto; }
-  }
-
-  /* A phone held sideways: everything a little closer together. */
   @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
     .hero { padding-top: 4.5rem; padding-bottom: 1rem; }
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 13.5); }
-    .step { padding-top: 3.6rem; }
-    .text { width: 43vw; }
     #experience .text p { font-size: 0.86rem; margin-top: 0.3rem; }
     .about { display: none; }
-    :global(.actions) { margin-top: 0.9rem; gap: 0.6rem 1.1rem; }
-    :global(.button) { padding: 0.65rem 1rem; }
     h3.small { font-size: 1.05rem; margin-top: 0.8rem; }
     dl { font-size: 0.9rem; gap: 0.3rem 1rem; margin-top: 0.7rem; }
-    h2, h3 { font-size: 1.6rem; }
-    .text :global(p:not(.actions)) { font-size: 0.95rem; line-height: 1.4; margin-top: 0.6rem; }
   }
 </style>
 

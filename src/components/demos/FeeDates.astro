@@ -1,0 +1,101 @@
+<div class="board fees">
+  <div class="choose">
+    <label>Joined on <input id="joined" type="date" value="2027-01-31" min="2020-01-01" max="2035-12-31" /></label>
+    <label>Break in the first month: <output for="pause">no days</output>
+      <input id="pause" type="range" min="0" max="30" value="0" />
+    </label>
+  </div>
+  <div class="rows" aria-live="polite">
+    <div><h3>Gymdesk</h3><ol id="right"></ol></div>
+    <div><h3>Counting 30 days</h3><ol id="wrong"></ol></div>
+  </div>
+  <p class="tell"></p>
+  <div class="letter">
+    <fieldset>
+      <legend>Language of the reminder</legend>
+      <label><input type="radio" name="lang" value="en" checked /><span>English</span></label>
+      <label><input type="radio" name="lang" value="roman" /><span>Roman Urdu</span></label>
+      <label><input type="radio" name="lang" value="ur" /><span lang="ur">اردو</span></label>
+    </fieldset>
+    <p id="letter"></p>
+  </div>
+</div>
+
+<style>
+  .choose { display: grid; grid-template-columns: auto 24rem; gap: 1rem 3.5rem; align-items: end; justify-content: start; font-weight: 600; }
+  .choose label { display: block; }
+  input[type='date'] { display: block; font: inherit; font-weight: 700; font-size: 1.25rem; color: var(--ink); background: var(--panel); border: 0; border-radius: 10px; padding: 0.7rem 0.9rem; margin-top: 0.4rem; }
+  .rows { display: grid; gap: 1.6rem; margin-top: 2rem; }
+  h3 { font-size: 1.2rem; letter-spacing: -0.01em; }
+  ol { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.6rem; }
+  ol :global(li) { padding: 0.8rem 0.9rem; border-radius: 12px; background: var(--panel); font-weight: 600; }
+  ol :global(b) { display: block; font-size: clamp(2rem, 4.4vw, 3.6rem); font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  #right :global(li) { color: #18131f; background: var(--strip); }
+  #wrong :global(li.off) { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--soft); }
+  .letter { border-top: 1px solid var(--line); padding-top: 1.6rem; }
+  #letter { margin-top: 1rem; white-space: pre-line; max-width: 34rem; min-height: 12em; padding: 1.1rem 1.3rem; border-radius: 4px 16px 16px 16px; background: #dcf6c8; color: #17230f; }
+  #letter[dir='rtl'] { border-radius: 16px 4px 16px 16px; font-size: 1.15rem; line-height: 1.9; min-height: 12.5em; }
+  @media (max-width: 48rem) {
+    .choose { grid-template-columns: 1fr; }
+    ol { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+
+<script>
+  import { addDays, feeDates } from '../../demos/rules';
+  const board = document.querySelector<HTMLElement>('.fees');
+  if (board) {
+    const joined = board.querySelector<HTMLInputElement>('#joined')!;
+    const pause = board.querySelector<HTMLInputElement>('#pause')!;
+    const letter = board.querySelector<HTMLElement>('#letter')!;
+    const strip = ['#ffc04a', '#ff9f38', '#ff7f45', '#ff7280', '#f58bc4', '#d6a4f5'];
+    const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+    const whole = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const show = (id: string, dates: Date[], right?: Date[]) => {
+      board.querySelector(id)!.replaceChildren(...dates.map((d, i) => {
+        const li = document.createElement('li');
+        const day = document.createElement('b');
+        day.textContent = String(d.getUTCDate());
+        li.append(day, month.format(d));
+        if (right) li.classList.toggle('off', right[i]!.getTime() !== d.getTime());
+        else li.style.setProperty('--strip', strip[i]!);
+        return li;
+      }));
+    };
+    const draw = () => {
+      const start = new Date(`${joined.value}T00:00:00Z`);
+      const free = Number(pause.value);
+      pause.style.setProperty('--fill', `${(free / 30) * 100}%`);
+      board.querySelector('output')!.textContent = free ? `${free} ${free === 1 ? 'day' : 'days'}` : 'no days';
+      if (Number.isNaN(start.getTime())) return;
+      const right = feeDates(start, free, 6);
+      const wrong = right.map((_, i) => addDays(start, 30 * (i + 1) + free));
+      show('#right', right);
+      show('#wrong', wrong, right);
+      const off = wrong.filter((d, i) => d.getTime() !== right[i]!.getTime()).length;
+      board.querySelector('.tell')!.textContent = off
+        ? `Counting 30 days gets ${off === 6 ? 'all of these dates' : off === 1 ? 'one of these dates' : `${off} of these dates`} wrong.${free ? ` The break moves every date by ${free} ${free === 1 ? 'day' : 'days'}, so nobody pays for days they were away.` : ''}`
+        : 'Both agree here. That is luck: try another day.';
+
+      const lang = board.querySelector<HTMLInputElement>('[name=lang]:checked')!.value;
+      const due = whole.format(right[0]!);
+      // The first text of the app for a fee that is due in three days. The gym and the member are made up.
+      const words: Record<string, string> = {
+        en: `Assalam-o-Alaikum Ayesha Malik (member #8),\n\nA friendly reminder from Iron Temple Gym: your fee of [Rs 3,500] is due on [${due}] (3 days from now).\n\nThank you,\nIron Temple Gym`,
+        roman: `Assalam-o-Alaikum Ayesha Malik (member #8),\n\nIron Temple Gym ki taraf se yaad-dihani: aap ki fee [Rs 3,500] [${due}] ko due hai (3 din baqi).\n\nShukriya,\nIron Temple Gym`,
+        ur: `السلام علیکم [Ayesha Malik] (ممبر نمبر [#8])،\n\n[Iron Temple Gym] کی طرف سے یاد دہانی: آپ کی فیس [Rs 3,500] مورخہ [${due}] کو واجب الادا ہے (3 دن باقی)۔\n\nشکریہ،\n[Iron Temple Gym]`,
+      };
+      letter.dir = lang === 'ur' ? 'rtl' : 'ltr';
+      letter.lang = lang === 'en' ? 'en' : lang === 'ur' ? 'ur' : 'ur-Latn';
+      // English names and amounts keep their own direction inside Urdu.
+      letter.replaceChildren(...words[lang]!.split(/[[\]]/).map((t, i) => {
+        if (i % 2 === 0) return t;
+        const b = document.createElement('bdi');
+        b.textContent = t;
+        return b;
+      }));
+    };
+    board.addEventListener('input', draw);
+    draw();
+  }
+</script>

@@ -1,0 +1,135 @@
+---
+import FeeDates from '../components/demos/FeeDates.astro';
+import LightSwitch from '../components/LightSwitch.astro';
+import Messages from '../components/demos/Messages.astro';
+import Page from '../layouts/Page.astro';
+import Phones from '../components/demos/Phones.astro';
+import Picker from '../components/Picker.astro';
+import Pieces from '../components/demos/Pieces.astro';
+import Plates from '../components/demos/Plates.astro';
+import '../styles/demos.css';
+import { stories, type Part, type Story } from '../stories';
+
+export function getStaticPaths() {
+  return stories.map((story, i) => ({ params: { project: story.id }, props: { story, next: stories[(i + 1) % stories.length]! } }));
+}
+interface Props { story: Story; next: Story }
+const { story, next } = Astro.props;
+
+/** The part of the main page that shows this project. */
+const back = `/#${story.id === 'realtime-chat' ? 'chat' : story.id}`;
+const parts: (Part | 'demo')[] = [...story.before, 'demo', ...story.after];
+---
+<Page title={`${story.name}, by Muhammad Ahmad`} description={story.about}>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" href="/" title="To the main page"><img src="/logo.svg" alt="Muhammad Ahmad, to the main page" width="54" height="30" /></a>
+    <div class="tools">
+      <a class="back" href={back} title="Back to all projects on the main page">All work</a>
+      <LightSwitch />
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="step first" data-scene={story.scene} data-screens={story.screens.join()}>
+      <div class="text">
+        <h1>{story.name}</h1>
+        <p class="what">{story.what}</p>
+        <p class="actions">
+          {story.links.map((l, i) => <a class:list={{ button: i === 0 }} href={l.to}>{l.name}</a>)}
+        </p>
+        <p class="made">Built with {story.made}.</p>
+      </div>
+    </section>
+
+    {parts.map((part) => part === 'demo' ? (
+      <section class="over" aria-labelledby="demo-title">
+        <div class="lead">
+          <h2 id="demo-title">{story.demo.title}</h2>
+          <p>{story.demo.text}</p>
+        </div>
+        {story.id === 'realtime-chat' && <Messages />}
+        {story.id === 'gymverse' && <Plates />}
+        {story.id === 'nearchat' && <Phones />}
+        {story.id === 'relay' && <Pieces />}
+        {story.id === 'gymdesk' && <FeeDates />}
+      </section>
+    ) : (
+      <section class="step" data-scene={part.scene} data-screens={part.screens?.join()}>
+        <div class="text">
+          <h2>{part.title}</h2>
+          {part.text.map((t) => <p>{t}</p>)}
+          {part.choices && <Picker scene={part.scene} label="Choose a screen" items={part.choices} />}
+        </div>
+      </section>
+    ))}
+
+    <section class="step" data-scene={story.limits.scene} data-screens={story.limits.screens.join()}>
+      <div class="text">
+        <h2>What it cannot do</h2>
+        <ul>{story.limits.list.map((t) => <li>{t}</li>)}</ul>
+      </div>
+    </section>
+
+    <section class="step end" data-scene="contact" data-screens=",,,">
+      <div class="text">
+        <h2>Next: {next.name}</h2>
+        <p>{next.what}</p>
+        <p class="actions">
+          <a class="button" href={`/${next.id}/`}>Open {next.name}</a>
+          <a href={back}>All work</a>
+          <a href="/#contact">Write to me</a>
+        </p>
+      </div>
+    </section>
+  </main>
+</Page>
+
+<style>
+  h1 { font-weight: 800; font-stretch: 122%; font-size: clamp(3rem, 6.2vw, 6.4rem); line-height: 0.9; letter-spacing: -0.045em; margin-left: -0.04em; }
+  .first { min-height: 100svh; }
+  .first .text { width: 36vw; max-width: 36rem; }
+  .text p.what { font-size: 1.35rem; font-weight: 600; line-height: 1.35; margin-top: 1.4rem; max-width: 24rem; text-wrap: balance; }
+  .first .made { max-width: 24rem; margin-top: 1.5rem; font-size: 1rem; }
+
+  .back { display: flex; align-items: center; padding: 0 0.95rem; border-radius: 10px; background: var(--panel); backdrop-filter: blur(10px); font-weight: 550; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
+  .back:hover { box-shadow: inset 0 0 0 2px var(--line); }
+
+  ul { margin: 1.4rem 0 0; padding: 0; list-style: none; display: grid; gap: 1rem; font-size: 1.125rem; }
+
+  /* The part to try lies over the 3D picture. */
+  .over { position: relative; z-index: 3; background: var(--bg); transition: background-color 0.7s ease; padding: clamp(5rem, 11svh, 8rem) var(--gutter); }
+  .over > :global(*) { max-width: 96rem; }
+  .lead h2 { max-width: 22ch; }
+  .lead p { margin-top: 1rem; font-size: 1.2rem; max-width: 38rem; }
+
+  @media (max-aspect-ratio: 85/100) {
+    .first { padding-top: 54svh; min-height: 100svh; }
+    .first .text { width: 100%; max-width: 36rem; }
+    h1 { font-size: clamp(2.7rem, 13.2vw, 7rem); }
+    .text p.what { font-size: 1.25rem; margin-top: 0.9rem; }
+  }
+  @media (max-width: 27rem) {
+    .top { padding-inline: 0.75rem; }
+    .tools { gap: 0.35rem; }
+    .back { padding-inline: 0.7rem; }
+  }
+  @media (max-width: 23rem) {
+    .top { padding-inline: 0.5rem; }
+    .back { padding-inline: 0.5rem; font-size: 0.86rem; }
+  }
+  @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
+    .first .text { width: 41vw; }
+    h1 { font-size: 2.6rem; }
+    .text p.what { font-size: 1.05rem; margin-top: 0.7rem; }
+    .first .made { display: none; }
+    ul { font-size: 0.95rem; line-height: 1.4; gap: 0.6rem; margin-top: 0.8rem; }
+    .over { padding-top: 4.6rem; }
+  }
+</style>
+
+<script>
+  import { boot } from '../scene/boot';
+  boot();
+</script>

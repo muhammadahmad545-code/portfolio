@@ -1,0 +1,90 @@
+<div class="board plates">
+  <div class="choose">
+    <p class="kg"><output for="weight">100</output> kg</p>
+    <div>
+      <label class="hide" for="weight">Weight on the bar in kilograms</label>
+      <input id="weight" type="range" min="20" max="260" step="2.5" value="100" />
+      <fieldset>
+        <legend>Bar</legend>
+        <label><input type="radio" name="bar" value="20" checked /><span>20 kg bar</span></label>
+        <label><input type="radio" name="bar" value="15" /><span>15 kg bar</span></label>
+      </fieldset>
+    </div>
+  </div>
+  <svg id="bar" viewBox="140 8 720 220" aria-hidden="true">
+    <rect x="290" y="112" width="420" height="12" fill="#a5acaf" />
+    <rect x="290" y="114" width="420" height="4" fill="#eef0f0" />
+    {[150, 700].map((x) => <><rect x={x} y="107" width="150" height="22" rx="3" fill="#b9bfc2" /><rect x={x} y="110" width="150" height="5" fill="#f3f4f2" /></>)}
+    {[287, 699].map((x) => <rect x={x} y="101" width="14" height="34" rx="3" fill="#7c8488" />)}
+    <g id="discs"></g>
+  </svg>
+  <p class="tell" role="status"></p>
+</div>
+
+<style>
+  .choose { display: grid; grid-template-columns: auto 1fr; gap: 1rem 4rem; align-items: end; }
+  .kg { font-size: 1.5rem; font-weight: 700; min-width: 9.6em; }
+  output { font-size: clamp(4.5rem, 11vw, 9rem); font-weight: 800; font-stretch: 100%; line-height: 0.85; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; height: auto; max-height: 44svh; overflow: visible; }
+  svg :global(.disc) { animation: slide 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+  svg :global(text) { font: 800 13px 'Archivo', sans-serif; }
+  @keyframes slide { from { transform: translateX(var(--from)); opacity: 0; } }
+  @media (max-width: 48rem) {
+    .choose { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  import { PLATES, platesPerSide } from '../../demos/rules';
+  const board = document.querySelector<HTMLElement>('.plates');
+  if (board) {
+    const slider = board.querySelector<HTMLInputElement>('#weight')!;
+    const discs = board.querySelector('#discs')!;
+    const on = new Map<string, SVGGElement>();
+
+    const draw = () => {
+      const bar = Number(board.querySelector<HTMLInputElement>('[name=bar]:checked')!.value);
+      // Every step stays possible with the lighter bar too.
+      slider.min = String(bar);
+      const total = Number(slider.value);
+      const side = platesPerSide(total, bar);
+      board.querySelector('output')!.textContent = String(total);
+      slider.style.setProperty('--fill', `${((total - bar) / (260 - bar)) * 100}%`);
+      board.querySelector('.tell')!.textContent = side.length ? `On each side: ${side.join(' + ')} kg.` : 'Only the bar.';
+
+      const used = new Set<string>();
+      const count = new Map<number, number>();
+      let at = 0;
+      for (const kg of side) {
+        const p = PLATES.find((x) => x.kg === kg)!;
+        const n = (count.get(kg) ?? 0) + 1;
+        count.set(kg, n);
+        for (const dir of [-1, 1]) {
+          const key = `${dir} ${kg} ${n}`;
+          used.add(key);
+          let g = on.get(key);
+          if (!g) {
+            g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.style.setProperty('--from', `${dir * 140}px`);
+            g.setAttribute('class', 'disc');
+            g.innerHTML = `<rect width="${p.w}" height="${p.h}" y="${118 - p.h / 2}" rx="4" fill="${p.face}" stroke="${p.edge}"/><rect x="${dir > 0 ? p.w - 4 : 0}" width="4" height="${p.h}" y="${118 - p.h / 2}" rx="2" fill="${p.edge}"/>${p.ink ? `<text x="${p.w / 2}" y="44" text-anchor="middle" fill="${p.ink}">${kg}</text>` : ''}`;
+            const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            holder.append(g);
+            discs.append(holder);
+            on.set(key, g);
+          }
+          const x = 500 + dir * (214 + at) - (dir < 0 ? p.w : 0);
+          g.parentElement!.setAttribute('transform', `translate(${x} 0)`);
+        }
+        at += p.w + 2;
+      }
+      for (const [key, g] of on) {
+        if (used.has(key)) continue;
+        g.parentElement!.remove();
+        on.delete(key);
+      }
+    };
+    board.addEventListener('input', draw);
+    draw();
+  }
+</script>

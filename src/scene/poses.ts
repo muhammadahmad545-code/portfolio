@@ -20,7 +20,7 @@ export interface Area {
   height: number;
 }
 export interface Pose {
-  /** Screens on the laptop and the three phones. */
+  /** Screens on the laptop and the three phones. An empty name is a device that is not in the picture. */
   screens: Screens;
   /** Where the camera is, seen from the point it looks at. Only the direction counts. */
   from: V3;
@@ -112,6 +112,8 @@ const gone: LaptopPose = { at: [-13, 0.02, 3], turn: [0, 0.9, 0], scale: 0.98, l
 /** Height of a standing phone of this size, so that it touches the floor. */
 const stand = (scale: number) => 0.09 + 0.845 * scale;
 const phone = (x: number, z: number, turn: number, scale: number): DevicePose => ({ at: [x, stand(scale), z], turn: [-0.06, turn, 0], scale });
+
+const lying = (x: number, z: number, spin: number): DevicePose => ({ at: [x, 0.16, z], turn: [-HALF / 2, 0, spin], scale: 1.38 });
 
 const HERO: Screens = ['gymverse-home', 'nearchat-chat', 'plania-home', 'clocked-today-dark'];
 
@@ -253,6 +255,28 @@ export function poses(tall: boolean): Record<string, Pose> {
       bar: 0,
       laptop: gone,
       phones: [phone(0, 1.6, 0, 1.3), phone(-1.32, 0.7, 0.3, 1.16), phone(1.42, 0.7, -0.3, 1.16)],
+    },
+    /** One large phone. */
+    solo: {
+      screens: ['', 'nearchat-sos', '', ''],
+      from: [-2.6, 0.9, 9.4],
+      look: [0, 1.42, 0.6],
+      box: [tall ? 3.2 : 3.9, 3.5],
+      ribbon: aside(BACKDROP, 1.25),
+      bar: 0,
+      laptop: gone,
+      phones: [phone(0, 1.2, 0.16, 1.62), away, away],
+    },
+    /** Three phones that lie on the strip, seen from above. */
+    flat: {
+      screens: ['', 'relay-home-dark', 'relay-receive', 'relay-history'],
+      from: [1.2, 9, 6.4],
+      look: [0.05, 0.1, 0.9],
+      box: [tall ? 4.7 : 5, 3.5],
+      ribbon: aside(STUDIO, 0.9),
+      bar: 0,
+      laptop: gone,
+      phones: [lying(-1.5, 1.2, 0.14), lying(0.05, 0.75, 0.02), lying(1.58, 1.15, -0.12)],
     },
     experience: {
       screens: HERO,

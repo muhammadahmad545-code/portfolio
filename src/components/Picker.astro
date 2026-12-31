@@ -1,6 +1,6 @@
 ---
-import type { Project } from '../projects';
-interface Props { scene: string; label: string; items: Project[] }
+import type { Choice } from '../projects';
+interface Props { scene: string; label: string; items: Choice[] }
 const { scene, label, items } = Astro.props;
 ---
 <div class="picker">
@@ -18,10 +18,12 @@ const { scene, label, items } = Astro.props;
       <article data-card={p.id} class:list={{ on: i === 0 }}>
         <h4>{p.what}</h4>
         <p>{p.text}</p>
-        <p class="made">Built with {p.made}.</p>
-        <p class="actions">
-          {p.links.map((l, n) => <a class:list={{ button: n === 0 }} href={l.to} aria-label={`${l.name}, ${p.name}`}>{l.name}</a>)}
-        </p>
+        {p.made && <p class="made">Built with {p.made}.</p>}
+        {p.links && (
+          <p class="actions">
+            {p.links.map((l, n) => <a class:list={{ button: n === 0 }} href={l.to} aria-label={`${l.name}, ${p.name}`}>{l.name}</a>)}
+          </p>
+        )}
       </article>
     ))}
   </div>

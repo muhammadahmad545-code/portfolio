@@ -43,6 +43,8 @@ export interface StageOptions {
   canvas: HTMLCanvasElement;
   /** Names of the pictures in the order of the page. */
   scenes: string[];
+  /** Other screens for a picture than the usual ones, by name. */
+  screens: Record<string, Screens>;
   light: Light;
   /** Play the opening, where the strip folds into the logo. */
   opening: boolean;
@@ -146,7 +148,7 @@ export class Stage {
 
   private async fetch(names: string[]): Promise<void> {
     const a = this.studio.renderer.capabilities.getMaxAnisotropy();
-    const all = await Promise.all(names.map((n) => loadScreen(`/screens/${n}.webp`, a)));
+    const all = await Promise.all(names.filter(Boolean).map((n) => loadScreen(`/screens/${n}.webp`, a)));
     // Send pictures to the graphics chip now, so scrolling does not wait for them.
     // One for each drawn frame, so none of them takes long.
     for (const t of all) {
@@ -188,7 +190,7 @@ export class Stage {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const all = poses(tall);
-    this.list = this.options.scenes.map((name) => all[name]!);
+    this.list = this.options.scenes.map((name) => ({ ...all[name]!, screens: this.options.screens[name] ?? all[name]!.screens }));
     this.views = this.list.map((pose, i) => fit(pose, areas[i]!, w, h, camera.fov));
     this.wake();
   }
@@ -271,13 +273,13 @@ export class Stage {
     place(lp, a.laptop, b.laptop, t, arrive(0));
     lp.visible = lp.position.x > -11;
     // Between two different websites the laptop closes and opens again.
-    const swap = before[0].split('-')[0] !== after[0].split('-')[0] ? Math.sin(raw * Math.PI) ** 0.8 : 0;
+    const swap = before[0] && after[0] && before[0].split('-')[0] !== after[0].split('-')[0] ? Math.sin(raw * Math.PI) ** 0.8 : 0;
     const shut = Math.max(swap, Math.sin(MathUtils.clamp(this.turns[0]!, 0, 1) * Math.PI) ** 0.8);
     lp.open(mix(a.laptop.lid, b.laptop.lid, t) * (1 - shut * 0.97) * mix(0.03, 1, ease(MathUtils.clamp((this.open - 0.55) / 0.45, 0, 1))));
     this.phones.forEach((phone, i) => {
       place(phone, a.phones[i]!, b.phones[i]!, t, arrive(i + 1));
       // A phone turns round once, and its screen changes while its back is in view.
-      if (before[i + 1] !== after[i + 1]) phone.rotation.y += t * Math.PI * 2;
+      if (before[i + 1] && after[i + 1] && before[i + 1] !== after[i + 1]) phone.rotation.y += t * Math.PI * 2;
       phone.rotation.y += ease(Math.max(0, this.turns[i + 1]!)) * Math.PI * 2;
       phone.visible = Math.abs(phone.position.x) < 7.2;
     });
@@ -299,7 +301,7 @@ export class Stage {
     const a = this.studio.renderer.capabilities.getMaxAnisotropy();
     const targets = [this.laptop, ...this.phones];
     names.forEach((name, n) => {
-      if (this.shown[n] === name || this.turns[n]! < 0.5) return;
+      if (!name || this.shown[n] === name || this.turns[n]! < 0.5) return;
       this.shown[n] = name;
       void loadScreen(`/screens/${name}.webp`, a).then((tex) => {
         if (this.shown[n] !== name) return;

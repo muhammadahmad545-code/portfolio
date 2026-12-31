@@ -1,4 +1,4 @@
-import type { Area } from './poses';
+import type { Area, Screens } from './poses';
 import type { Light } from './studio';
 
 /** Loads the 3D part after the page is readable, and only where it runs well. */
@@ -14,6 +14,7 @@ export function boot(): void {
     const stage = new Stage({
       canvas,
       scenes: parts.map((p) => p.dataset.scene!),
+      screens: Object.fromEntries(parts.flatMap((p) => (p.dataset.screens ? [[p.dataset.scene!, p.dataset.screens.split(',') as Screens]] : []))),
       calm: () => calm.matches,
       light: root.dataset.light as Light,
       opening: !calm.matches && scrollY < innerHeight * 0.5,
@@ -27,10 +28,9 @@ export function boot(): void {
       stops = parts.map((part, i) => (i ? stop(part, tall) : 0));
       // Menu links go to the same places.
       parts.forEach((part, i) => {
-        const section = part.closest<HTMLElement>('section[id]');
-        if (section?.contains(part) && (section === part || section.firstElementChild === part)) {
-          section.style.scrollMarginTop = `${section.getBoundingClientRect().top + scrollY - stops[i]!}px`;
-        }
+        const over = part.parentElement!;
+        const target = part.id ? part : over.id && over.firstElementChild === part ? over : null;
+        if (target) target.style.scrollMarginTop = `${target.getBoundingClientRect().top + scrollY - stops[i]!}px`;
       });
       stage.resize(parts.map((part, i) => freeArea(part, scrollY - stops[i]!, tall)), tall);
       follow();
@@ -47,6 +47,9 @@ export function boot(): void {
 
     await document.fonts.ready;
     measure();
+    // Somebody comes back from a project page to its part here.
+    const arrival = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (location.hash.length > 1 && arrival?.type === 'navigate') document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
     addEventListener('scroll', follow, { passive: true });
     let wait = 0;
     let width = innerWidth;
@@ -91,7 +94,8 @@ function stop(part: HTMLElement, tall: boolean): number {
 /** The space beside the text (or above it on a phone). `move` is how far the part still moves until it is read. */
 function freeArea(part: HTMLElement, move: number, tall: boolean): Area {
   const text = part.querySelector('.text, .intro')!.getBoundingClientRect();
-  const title = part.querySelector('h1')?.getBoundingClientRect();
+  // The name on the main page stands above the picture, not beside it.
+  const title = part.querySelector('h1:not(.text h1)')?.getBoundingClientRect();
   const header = document.querySelector('.top')!.getBoundingClientRect();
   const w = innerWidth;
   const h = innerHeight;
