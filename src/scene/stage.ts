@@ -90,9 +90,9 @@ export class Stage {
     this.bar.castShadow = this.bar.receiveShadow = true;
 
     // Soft shadows along its top and bottom edge, so it is clear on a white page too.
-    const behind = shade([[-0.34, 0], [-0.2, 0.1], [-0.09, 0.26], [0, 0.46], [0.86, 0.46], [0.95, 0.26], [1.06, 0.1], [1.2, 0]]);
+    const behind = shade([[-0.1, 0], [-0.055, 0.14], [0, 0.5], [0.86, 0.5], [0.915, 0.14], [0.96, 0]]);
     behind.position.z = -0.01;
-    const front = shade([[0, 0.3], [0.05, 0.15], [0.12, 0.05], [0.24, 0], [0.62, 0], [0.74, 0.05], [0.81, 0.15], [0.86, 0.3]]);
+    const front = shade([[0, 0.2], [0.03, 0.07], [0.07, 0], [0.79, 0], [0.83, 0.07], [0.86, 0.2]]);
     front.position.z = 0.044;
     this.bar.add(behind, front);
 
