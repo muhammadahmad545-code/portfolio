@@ -79,6 +79,8 @@ test('papers: the total, the dates and the warranty', () => {
 
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 640], [1920, 1080]] as const) {
   test(`project pages fit on ${width} x ${height}`, async ({ page }) => {
+    // Only the layout counts here, and drawing 3D on every page is slow on GitHub.
+    await without3D(page);
     await page.setViewportSize({ width, height });
     for (const { id } of stories) {
       await page.goto(`/${id}/`);
