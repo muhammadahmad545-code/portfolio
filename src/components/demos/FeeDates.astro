@@ -74,16 +74,18 @@
       show('#wrong', wrong, right);
       const off = wrong.filter((d, i) => d.getTime() !== right[i]!.getTime()).length;
       board.querySelector('.tell')!.textContent = off
-        ? `Counting 30 days gets ${off === 6 ? 'all of these dates' : off === 1 ? 'one of these dates' : `${off} of these dates`} wrong.${free ? ` The break moves every date by ${free} ${free === 1 ? 'day' : 'days'}, so nobody pays for days they were away.` : ''}`
+        ? `Counting 30 days gets ${off === 6 ? 'all of these dates' : off === 1 ? 'one of these dates' : `${off} of these dates`} wrong.${free ? ` The break moves the next fee by ${free} ${free === 1 ? 'day' : 'days'}, and the later fees follow the new day.` : ''}`
         : 'Both agree here. That is luck: try another day.';
 
       const lang = board.querySelector<HTMLInputElement>('[name=lang]:checked')!.value;
       const due = whole.format(right[0]!);
+      const months = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+      const urdu = `${right[0]!.getUTCDate()} ${months[right[0]!.getUTCMonth()]} ${right[0]!.getUTCFullYear()}`;
       // The first text of the app for a fee that is due in three days. The gym and the member are made up.
       const words: Record<string, string> = {
         en: `Assalam-o-Alaikum Ayesha Malik (member #8),\n\nA friendly reminder from Iron Temple Gym: your fee of [Rs 3,500] is due on [${due}] (3 days from now).\n\nThank you,\nIron Temple Gym`,
         roman: `Assalam-o-Alaikum Ayesha Malik (member #8),\n\nIron Temple Gym ki taraf se yaad-dihani: aap ki fee [Rs 3,500] [${due}] ko due hai (3 din baqi).\n\nShukriya,\nIron Temple Gym`,
-        ur: `السلام علیکم [Ayesha Malik] (ممبر نمبر [#8])،\n\n[Iron Temple Gym] کی طرف سے یاد دہانی: آپ کی فیس [Rs 3,500] مورخہ [${due}] کو واجب الادا ہے (3 دن باقی)۔\n\nشکریہ،\n[Iron Temple Gym]`,
+        ur: `السلام علیکم [Ayesha Malik] (ممبر نمبر [#8])،\n\n[Iron Temple Gym] کی طرف سے یاد دہانی: آپ کی فیس [Rs 3,500] مورخہ ${urdu} کو واجب الادا ہے (3 دن باقی)۔\n\nشکریہ،\n[Iron Temple Gym]`,
       };
       letter.dir = lang === 'ur' ? 'rtl' : 'ltr';
       letter.lang = lang === 'en' ? 'en' : lang === 'ur' ? 'ur' : 'ur-Latn';

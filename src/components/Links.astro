@@ -1,7 +1,8 @@
 ---
+import Go from './Go.astro';
 interface Props { links: { name: string; to: string }[]; of?: string }
 const { links, of } = Astro.props;
 ---
 <p class="actions">
-  {links.map((l, i) => <a class:list={{ button: i === 0 }} href={l.to} aria-label={of && `${l.name}, ${of}`}>{l.name}</a>)}
+  {links.map((l, i) => <Go to={l.to} name={l.name} main={i === 0} of={of} />)}
 </p>

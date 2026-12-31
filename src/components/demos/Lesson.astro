@@ -62,12 +62,12 @@ const topics = ['C# basics', 'ASP.NET Core MVC', 'Entity Framework Core'];
       { topic: 'Entity Framework Core', title: 'From class to table', text: 'You write a class, and Entity Framework Core makes a table in the database from it.' },
     ];
     const form = board.querySelector('form')!;
-    const readers = [...board.querySelectorAll<HTMLElement>('[data-reader]')].map((el) => ({ el, open: lessons.find((l) => l.topic === el.dataset.start)!, news: undefined as Lesson | undefined }));
+    const readers = [...board.querySelectorAll<HTMLElement>('[data-reader]')].map((el) => ({ el, topic: el.dataset.start!, list: [...lessons], open: lessons.find((l) => l.topic === el.dataset.start), news: undefined as Lesson | undefined }));
 
     const draw = () => {
       for (const r of readers) {
-        r.el.querySelector('nav b')!.textContent = r.open.topic;
-        r.el.querySelector('nav ul')!.replaceChildren(...lessons.filter((l) => l.topic === r.open.topic).map((l) => {
+        r.el.querySelector('nav b')!.textContent = r.topic;
+        r.el.querySelector('nav ul')!.replaceChildren(...r.list.filter((l) => l.topic === r.topic).map((l) => {
           const b = Object.assign(document.createElement('button'), { type: 'button', textContent: l.title });
           if (l === r.open) b.setAttribute('aria-current', 'true');
           b.addEventListener('click', () => { r.open = l; draw(); });
@@ -75,8 +75,8 @@ const topics = ['C# basics', 'ASP.NET Core MVC', 'Entity Framework Core'];
           li.append(b);
           return li;
         }));
-        r.el.querySelector('h4')!.textContent = r.open.title;
-        r.el.querySelector('article p')!.textContent = r.open.text;
+        r.el.querySelector('h4')!.textContent = r.open?.title ?? r.topic;
+        r.el.querySelector('article p')!.textContent = r.open?.text ?? 'Choose a lesson from the list.';
         const news = r.el.querySelector<HTMLButtonElement>('.news')!;
         news.hidden = !r.news;
         // The same words as on the real website.
@@ -90,16 +90,19 @@ const topics = ['C# basics', 'ASP.NET Core MVC', 'Entity Framework Core'];
       if (!lesson.title || !lesson.text) return;
       lessons.push(lesson);
       for (const r of readers) r.news = lesson;
-      board.querySelector('.tell')!.textContent = 'Published. Both hear about it at once. Click a green message to open the lesson.';
+      board.querySelector('.tell')!.textContent = 'Published. Both hear about it at once. Click a green message to go to the topic.';
       draw();
     });
     for (const r of readers) {
       r.el.querySelector('.news')!.addEventListener('click', () => {
-        r.open = r.news!;
+        // The real website loads the page of the topic here, and its list then has the new lesson.
+        r.topic = r.news!.topic;
+        r.list = [...lessons];
+        r.open = undefined;
         r.news = undefined;
-        board.querySelector('.tell')!.textContent = 'The new lesson is open, and nobody had to load the page again.';
+        board.querySelector('.tell')!.textContent = 'The topic is open, and the new lesson is in its list.';
         draw();
-        r.el.querySelector<HTMLElement>('[aria-current]')!.focus({ preventScroll: true });
+        r.el.querySelector<HTMLElement>('nav li:last-child button')!.focus({ preventScroll: true });
       });
     }
     draw();

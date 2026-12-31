@@ -128,7 +128,7 @@
       const el = add('.mine', text, online ? `Number ${id}` : `Number ${id}, waiting`);
       el.classList.toggle('waits', !online);
       queue.push({ id, text, el });
-      if (!online) say(queue.length === 1 ? 'No connection. The message waits on your phone.' : `No connection. ${queue.length} messages wait on your phone, in order.`);
+      if (!online) say(queue.length === 1 ? 'No connection. The message waits in the open page.' : `No connection. ${queue.length} messages wait in the open page, in order.`);
       void send();
     };
     const connect = (on: boolean) => {

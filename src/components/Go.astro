@@ -1,0 +1,7 @@
+---
+/** A link. One that leaves the portfolio opens in a new tab and says so. */
+interface Props { to: string; name: string; main?: boolean; of?: string }
+const { to, name, main = false, of } = Astro.props;
+const outside = /^https?:/.test(to) && { target: '_blank', rel: 'noopener', title: 'Opens in a new tab' };
+---
+<a class:list={{ button: main }} href={to} aria-label={of && `${name}, ${of}`} {...outside}>{name}</a>

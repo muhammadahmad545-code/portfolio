@@ -98,7 +98,7 @@
         }
         return li;
       }));
-      fill(kept, vault.map((k, i) => row(`k${k.id}-${i}`, k.mark, k.text, k.mark === 'deleted' ? 'Deleted by sender' : k.mark === 'edited' ? 'Before it was changed' : '')));
+      fill(kept, vault.map((k, i) => row(`k${k.id}-${i}`, k.mark, k.text, k.mark === 'deleted' ? 'Deleted by sender' : k.mark === 'edited' ? 'Before it was edited' : '')));
       send.textContent = changing ? 'Save' : 'Send';
     };
     const save = (id: number, text: string) => { if (!muted) vault.push({ id, text, mark: '' }); };
@@ -151,13 +151,13 @@
         return;
       }
       const copy = vault.findLast((k) => k.id === m.id);
-      if (copy) copy.mark = 'deleted';
+      if (copy && !muted) copy.mark = 'deleted';
       m.gone = true;
       if (changing === m.id) {
         changing = 0;
         input.value = '';
       }
-      say(copy ? 'Gone from the chat. A quiet note says “Sara deleted a message”, and Notivault still has the words.' : 'Gone from both. Notivault never saw this message, because the chat was muted.');
+      say(copy && muted ? 'The chat is muted, so Notivault did not see that it was deleted. It still has the words.' : copy ? 'Gone from the chat. A quiet note says “Sara deleted a message”, and Notivault still has the words.' : 'Gone from both. Notivault never saw this message, because the chat was muted.');
       draw();
       (shown.querySelector('[data-act]') as HTMLElement | null ?? input).focus();
     });

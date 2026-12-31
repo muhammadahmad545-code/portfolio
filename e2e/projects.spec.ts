@@ -131,11 +131,24 @@ test('the main page and the project pages have the same order', async ({ request
   }
 });
 
+test('links that leave the portfolio open in a new tab', async ({ request }) => {
+  let outside = 0;
+  for (const path of ['/', ...projects.map((p) => `/${p.id}/`)]) {
+    const html = await (await request.get(path)).text();
+    for (const [link, to] of html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)) {
+      const leaves = to!.startsWith('http');
+      expect(link.includes('target="_blank"'), `${path}: ${link}`).toBe(leaves);
+      if (leaves) outside++;
+    }
+  }
+  expect(outside).toBeGreaterThan(projects.length);
+});
+
 test('every project page has the same parts', async ({ request }) => {
   for (const { id } of projects) {
     const html = await (await request.get(`/${id}/`)).text();
     const parts = [...html.matchAll(/<h2[^>]*>([^<:]+)/g)].map((m) => m[1]);
-    expect(parts, id).toEqual(['The problem', 'Who it is for', 'Everything it does', 'Look inside', 'Try it', 'The hard part', 'How it is built', 'Good to know', 'Next']);
+    expect(parts, id).toEqual(['The problem', 'Who it is for', 'What it does', 'Look inside', 'Try it', 'The hard part', 'How it is built', 'Good to know', 'Next']);
     expect(html, id).toContain('class="board');
   }
 });
@@ -207,6 +220,14 @@ test('silent for the prayer, and a deleted message', async ({ page }) => {
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('.shown')).toContainText('<b>Not saved</b>');
   await expect(page.locator('.kept li')).toHaveCount(1);
+
+  // A muted chat sends no notification, so the app cannot see that a message was deleted.
+  await page.reload();
+  await page.getByRole('button', { name: 'Mute the chat' }).click();
+  await page.getByRole('button', { name: /^Delete/ }).click();
+  await expect(page.locator('.shown')).toHaveText('This message was deleted');
+  await expect(page.locator('.kept .deleted')).toHaveCount(0);
+  await expect(page.locator('.kept')).toContainText('Can we meet at 5');
 });
 
 test('a paper, an hour on the phone and a late task', async ({ page }) => {
@@ -215,6 +236,10 @@ test('a paper, an hour on the phone and a late task', async ({ page }) => {
   const paper = page.getByRole('textbox', { name: 'The text on the paper' });
   await paper.fill((await paper.inputValue()).replace('Warranty 2 years', 'Warranty 1 year'));
   await expect(page.locator('.found')).toContainText('12 December 2027');
+  await page.locator('.scan label', { hasText: 'Electricity bill' }).click();
+  await expect(page.locator('.scan .tell')).toContainText('can remind you before');
+  await paper.fill('Electricity bill\nDue date 21 Dec 2020\nAmount payable Rs 6,480');
+  await expect(page.locator('.scan .tell')).toContainText('is over, so there is no reminder');
 
   await page.goto('/clocked/');
   await page.getByRole('slider').fill('10');
@@ -244,6 +269,7 @@ test('a taken time, a new lesson and a full cart', async ({ page }) => {
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.locator('.news:visible')).toHaveCount(2);
   await page.locator('.news').first().click();
+  await page.locator('.lesson nav').first().getByRole('button', { name: '<i>Loops</i>' }).click();
   await expect(page.locator('.lesson article h4').first()).toHaveText('<i>Loops</i>');
   await expect(page.locator('.news:visible')).toHaveCount(1);
 
@@ -252,8 +278,8 @@ test('a taken time, a new lesson and a full cart', async ({ page }) => {
   await expect(page.locator('.list li')).toHaveCount(2);
   await page.getByRole('button', { name: 'Add to cart, Chocolate Cake' }).click();
   await page.getByRole('button', { name: 'Add to cart, Chocolate Cake' }).click();
-  await page.getByRole('button', { name: 'Mark as sold out, Chocolate Chip' }).click();
-  await expect(page.getByRole('button', { name: 'Out of stock, Chocolate Chip' })).toBeDisabled();
+  await page.getByRole('searchbox').fill('lemon');
+  await expect(page.getByRole('button', { name: 'Out of stock, Lemon Cake' })).toBeDisabled();
   await expect(page.locator('.cart output')).toHaveText('1');
   await expect(page.locator('.sum')).toContainText('$15.00');
 });

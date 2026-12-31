@@ -30,4 +30,4 @@ The pages and the 3D devices take it from there. `npm test` checks the order, th
 
 ## Project pages
 
-Each project has its own page, and all pages have the same parts in the same order: the problem, who it is for, everything it does, screens, a part to try, the hard part, how it is built and what is good to know. The parts to try follow the rules of the real projects; the rules are in `src/demos/rules.ts` and have tests.
+Each project has its own page, and all pages have the same parts in the same order: the problem, who it is for, what it does, screens, a part to try, the hard part, how it is built and what is good to know. Every sentence on them must be true: check it against the code of the project first. The parts to try follow the rules of the real projects; the rules are in `src/demos/rules.ts` and have tests.

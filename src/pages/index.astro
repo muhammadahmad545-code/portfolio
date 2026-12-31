@@ -1,4 +1,5 @@
 ---
+import Go from '../components/Go.astro';
 import LightSwitch from '../components/LightSwitch.astro';
 import Menu from '../components/Menu.astro';
 import Page from '../layouts/Page.astro';
@@ -26,8 +27,8 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
         <p class="about">I build websites and Android apps, from the screens you touch to the server behind them.</p>
         <p class="actions">
           <a class="button" href="#websites">See my work</a>
-          <a href={github}>GitHub</a>
-          <a href={linkedin}>LinkedIn</a>
+          <Go to={github} name="GitHub" />
+          <Go to={linkedin} name="LinkedIn" />
         </p>
       </div>
     </section>
@@ -46,7 +47,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
       <div class="step" data-scene="apps">
         <div class="text">
           <h2 id="apps-title">Android apps</h2>
-          <p>Small apps for everyday things. They are free, need no account, and keep your data on your phone.</p>
+          <p>Small apps for everyday things. They are free, need no account, and save your data on your phone, not on a server.</p>
         </div>
       </div>
       <Showcase kind="app" more="More apps" scene="more" />
@@ -84,8 +85,8 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
         <p class="mail">{email}</p>
         <p class="actions">
           <a class="button" href={`mailto:${email}`}>Email me</a>
-          <a href={linkedin}>LinkedIn</a>
-          <a href={github}>GitHub</a>
+          <Go to={linkedin} name="LinkedIn" />
+          <Go to={github} name="GitHub" />
         </p>
       </div>
     </section>

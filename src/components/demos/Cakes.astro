@@ -32,7 +32,6 @@
   .list :global(button) { font: inherit; font-weight: 650; border: 0; border-radius: 8px; padding: 0.55rem 0.8rem; cursor: pointer; }
   .list :global(.add) { width: 100%; background: #1c7a3a; color: #fff; }
   .list :global(.add:disabled) { background: #6a6963; cursor: default; }
-  .list :global(.mark) { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; padding: 0.55rem 0 0; font-weight: 550; }
   .list :global(.none) { grid-column: 1 / -1; background: var(--panel); color: var(--ink); }
   .cart { background: #1c5a30; color: #fff; border-radius: 18px; padding: 1rem 1.1rem; }
   .cart h3 { font-size: 1.25rem; letter-spacing: 0; display: flex; justify-content: space-between; }
@@ -80,7 +79,6 @@
           Object.assign(document.createElement('b'), { textContent: c.name }),
           Object.assign(document.createElement('p'), { textContent: `$${c.price.toFixed(2)}` }),
           add,
-          button('mark', c.available ? 'Mark as sold out' : 'Back in stock', `${c.available ? 'Mark as sold out' : 'Back in stock'}, ${c.name}`, 'mark', c.id),
         );
         return li;
       });
@@ -104,12 +102,9 @@
         const has = cart.includes(c);
         if (!has) cart.push(c);
         say(has ? `${c.name} is already in the cart.` : `${c.name} is in the cart. The number and the total change at once.`);
-      } else if (act === 'remove') {
+      } else {
         cart = cart.filter((x) => x !== c);
         say(`${c.name} is out of the cart again.`);
-      } else {
-        c.available = !c.available;
-        say(c.available ? `${c.name} is back. Customers can put it in the cart again.` : `${c.name} is sold out. Nobody can put it in the cart now.`);
       }
       draw();
       (board.querySelector<HTMLElement>(`[data-act=${act}][data-id="${id}"]:not(:disabled)`) ?? search).focus({ preventScroll: true });
