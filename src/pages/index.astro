@@ -2,9 +2,9 @@
 import LightSwitch from '../components/LightSwitch.astro';
 import Menu from '../components/Menu.astro';
 import Page from '../layouts/Page.astro';
-import { apps } from '../apps';
+import Picker from '../components/Picker.astro';
+import { apps, github, others, websites } from '../projects';
 const email = 'ahmadshafaqat545@gmail.com';
-const github = 'https://github.com/muhammadahmad545-code';
 const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 ---
 <Page
@@ -85,11 +85,18 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
       </div>
     </section>
 
+    <section id="websites" class="step" data-scene="websites" aria-labelledby="websites-title">
+      <div class="text">
+        <h2 id="websites-title">More websites</h2>
+        <Picker scene="websites" label="Choose a website" items={websites} />
+      </div>
+    </section>
+
     <section id="apps" aria-labelledby="apps-title">
       <div class="step" data-scene="apps">
         <div class="text">
-          <h2 id="apps-title">Eight Android apps</h2>
-          <p>All free. None of them needs an account, and your data stays on your phone.</p>
+          <h2 id="apps-title">Android apps</h2>
+          <p>Small apps for everyday things. They are free, need no account, and keep your data on your phone.</p>
         </div>
       </div>
       <div class="step" data-scene="nearchat">
@@ -126,31 +133,24 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
         </div>
       </div>
       <div class="step" data-scene="more">
-        <div class="text more">
-          <h3>Five more apps</h3>
-          <fieldset class="pick">
-            <legend>Choose an app</legend>
-            {apps.map((a, i) => (
-              <label>
-                <input type="radio" name="app" value={a.id} data-screens={a.screens.join(' ')} checked={i === 0} />
-                <span>{a.name}</span>
-              </label>
-            ))}
-          </fieldset>
-          <div class="cards">
-            {apps.map((a) => (
-              <article data-app={a.id}>
-                <h4>{a.what}</h4>
-                <p>{a.text}</p>
-                <p class="made">Built with {a.made}.</p>
-                <p class="actions">
-                  <a class="button" href={`${github}/${a.id}/releases/latest`} aria-label={`Get ${a.name}`}>Get the app</a>
-                  <a href={`${github}/${a.id}`} aria-label={`See the code of ${a.name}`}>See the code</a>
-                </p>
-              </article>
-            ))}
-          </div>
+        <div class="text">
+          <h3>More apps</h3>
+          <Picker scene="more" label="Choose an app" items={apps} />
         </div>
+      </div>
+    </section>
+
+    <section id="code" class="step" data-scene="code" aria-labelledby="code-title">
+      <div class="text">
+        <h2 id="code-title">More on GitHub</h2>
+        <ul class="others">
+          {others.map((o) => (
+            <li>
+              <h3 class="small">{o.name}</h3>
+              <p>{o.text} Built with {o.made}. {o.links.map((l) => <><a href={l.to} aria-label={`${l.name}, ${o.name}`}>{l.name}</a>{' '}</>)}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
 
@@ -212,17 +212,17 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   .role { font-weight: 700; font-size: 1.35rem; line-height: 1.2; text-wrap: balance; }
   .about { color: var(--soft); margin-top: 0.6rem; }
 
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.4rem; margin-top: 1.4rem; font-weight: 550; }
-  .button { background: var(--button); color: var(--on-button); text-decoration: none; padding: 0.85rem 1.35rem; border-radius: 10px; transition: transform 0.2s ease; }
-  .button:hover { transform: translateY(-2px); }
-  .button:active { transform: none; }
+  :global(.actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.4rem; margin-top: 1.4rem; font-weight: 550; }
+  :global(.button) { background: var(--button); color: var(--on-button); text-decoration: none; padding: 0.85rem 1.35rem; border-radius: 10px; transition: transform 0.2s ease; }
+  :global(.button):hover { transform: translateY(-2px); }
+  :global(.button):active { transform: none; }
 
   .step { min-height: 125svh; display: flex; align-items: center; padding: 0 var(--gutter); position: relative; z-index: 2; }
   .text { width: min(24rem, 38vw); }
   h2 { font-weight: 800; font-stretch: 118%; font-size: clamp(2.4rem, 4.4vw, 4.2rem); line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance; }
   h3 { font-weight: 750; font-stretch: 112%; font-size: clamp(1.8rem, 2.9vw, 2.7rem); line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
-  .text p:not(.actions) { margin-top: 1rem; font-size: 1.125rem; }
-  .text .made { color: var(--soft); }
+  .text :global(p:not(.actions)) { margin-top: 1rem; font-size: 1.125rem; }
+  .text :global(.made) { color: var(--soft); }
   .end { min-height: 100svh; }
   /* A menu link stops where the part is in the middle of the window. */
   section[id] { scroll-margin-top: -12.5svh; }
@@ -236,26 +236,10 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   dt { font-weight: 700; }
   dd { margin: 0; }
 
-  .pick { border: 0; margin: 1.2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .pick legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .pick label { position: relative; cursor: pointer; }
-  .pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-  .pick span { display: block; padding: 0.55rem 0.9rem; border-radius: 10px; font-weight: 600; background: var(--panel); transition: background-color 0.2s, color 0.2s; }
-  .pick label:hover span { box-shadow: inset 0 0 0 2px var(--line); }
-  .pick input:checked + span { background: var(--button); color: var(--on-button); }
-  .pick input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 3px; }
-  /* All cards share one place, so nothing jumps when another app is chosen. */
-  .cards { display: grid; margin-top: 1.4rem; }
-  .cards article { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.35s ease; }
-  h4 { margin: 0; font-size: 1.3rem; font-weight: 700; }
-  .cards h4 + p { margin-top: 0.4rem; }
-  .text .mail { font-weight: 700; overflow-wrap: anywhere; user-select: all; }
-
-  .more:has([value='plania']:checked) [data-app='plania'],
-  .more:has([value='clocked']:checked) [data-app='clocked'],
-  .more:has([value='autopilot']:checked) [data-app='autopilot'],
-  .more:has([value='notivault']:checked) [data-app='notivault'],
-  .more:has([value='scanly']:checked) [data-app='scanly'] { visibility: visible; opacity: 1; }
+  .others { list-style: none; margin: 0; padding: 0; }
+  .others .small { margin-top: 1.15rem; }
+  .text .others p { margin-top: 0.15rem; font-size: 1rem; }
+  .others a { font-weight: 600; white-space: nowrap; margin-right: 0.5rem; }
 
   /* Upright screens: the picture is above, the text below it. */
   @media (max-aspect-ratio: 85/100) {
@@ -283,17 +267,14 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 13.5); }
     .step { padding-top: 3.6rem; }
     .text { width: 43vw; }
-    #experience .text p { font-size: 0.86rem; margin-top: 0.3rem; }
+    #experience .text p, #code .text p { font-size: 0.86rem; margin-top: 0.3rem; }
     .about { display: none; }
-    .actions { margin-top: 0.9rem; gap: 0.6rem 1.1rem; }
-    .button { padding: 0.65rem 1rem; }
-    h3.small, h4 { font-size: 1.05rem; margin-top: 0.8rem; }
+    :global(.actions) { margin-top: 0.9rem; gap: 0.6rem 1.1rem; }
+    :global(.button) { padding: 0.65rem 1rem; }
+    h3.small { font-size: 1.05rem; margin-top: 0.8rem; }
     dl { font-size: 0.9rem; gap: 0.3rem 1rem; margin-top: 0.7rem; }
-    .pick { margin-top: 0.7rem; }
-    .pick span { padding: 0.35rem 0.6rem; font-size: 0.9rem; }
-    .cards { margin-top: 0.4rem; }
     h2, h3 { font-size: 1.6rem; }
-    .text p:not(.actions) { font-size: 0.95rem; line-height: 1.4; margin-top: 0.6rem; }
+    .text :global(p:not(.actions)) { font-size: 0.95rem; line-height: 1.4; margin-top: 0.6rem; }
   }
 </style>
 

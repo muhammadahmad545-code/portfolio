@@ -25,6 +25,13 @@ export function boot(): void {
     const measure = () => {
       const tall = matchMedia('(max-aspect-ratio: 85/100)').matches;
       stops = parts.map((part, i) => (i ? stop(part, tall) : 0));
+      // Menu links go to the same places.
+      parts.forEach((part, i) => {
+        const section = part.closest<HTMLElement>('section[id]');
+        if (section?.contains(part) && (section === part || section.firstElementChild === part)) {
+          section.style.scrollMarginTop = `${section.getBoundingClientRect().top + scrollY - stops[i]!}px`;
+        }
+      });
       stage.resize(parts.map((part, i) => freeArea(part, scrollY - stops[i]!, tall)), tall);
       follow();
     };
@@ -51,10 +58,12 @@ export function boot(): void {
       wait = window.setTimeout(measure, 80);
     });
     addEventListener('light', (e) => stage.light((e as CustomEvent<Light>).detail));
-    for (const input of document.querySelectorAll<HTMLInputElement>('input[data-screens]')) {
-      const show = () => void stage.pick('more', input.dataset.screens!.split(' ') as [string, string, string]);
+    for (const input of document.querySelectorAll<HTMLInputElement>('input[data-pick]')) {
+      const { pick, laptop, phones } = input.dataset;
+      const show = () => void stage.pick(pick!, laptop, phones!.split(' '));
       input.addEventListener('change', show);
       if (input.checked) show();
+      stage.later.push([laptop, ...phones!.split(' ')].filter((n) => n !== undefined));
     }
     if (matchMedia('(hover: hover)').matches) {
       addEventListener('pointermove', (e) => {
@@ -71,8 +80,11 @@ export function boot(): void {
 function stop(part: HTMLElement, tall: boolean): number {
   const box = part.getBoundingClientRect();
   const most = document.documentElement.scrollHeight - innerHeight;
+  const text = part.querySelector('.text')!.getBoundingClientRect().top;
+  const header = document.querySelector('.top')!.getBoundingClientRect().bottom;
   // On an upright screen the text starts just below the middle, under its picture.
-  const at = tall ? part.querySelector('.text')!.getBoundingClientRect().top - innerHeight * 0.525 : box.top + box.height / 2 - innerHeight / 2;
+  // Elsewhere the part is centred, but a long text never starts under the header.
+  const at = tall ? text - innerHeight * 0.525 : Math.min(box.top + box.height / 2 - innerHeight / 2, text - header);
   return Math.min(most, at + scrollY);
 }
 

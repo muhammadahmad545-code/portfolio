@@ -70,14 +70,16 @@ export class Stage {
   private frame = 0;
   private last = 0;
   private shown: string[] = [];
-  /** Phone screens the visitor picked, by scene. */
-  private readonly picked = new Map<string, [string, string, string]>();
-  /** Phones that turn round once to show another screen: 0 is the start, 1 the end. */
-  private readonly turns = [1, 1, 1];
+  /** Screens the visitor picked, by scene. */
+  private readonly picked = new Map<string, Screens>();
+  /** The laptop closes once, the phones turn round once, to show another screen: 0 is the start, 1 the end. */
+  private readonly turns = [1, 1, 1, 1];
   /** The opening is over, so there is time to load more. */
   private ready = false;
   private readonly loaded = new Set<number>();
   private readonly eye = new Vector3();
+  /** More screens to get ready once nothing else happens. */
+  readonly later: string[][] = [];
   /** Time of each drawn frame in milliseconds, for measuring. */
   readonly times: number[] = [];
 
@@ -125,16 +127,15 @@ export class Stage {
     if (this.options.canvas.clientWidth < 800 || !('requestIdleCallback' in window)) return;
     let i = 0;
     const next = () => {
-      if (i < this.list.length) void this.load(i++).then(() => requestIdleCallback(next, { timeout: 1500 }));
+      const more = i < this.list.length ? this.load(i) : this.later[i - this.list.length] && this.fetch(this.later[i - this.list.length]!);
+      i++;
+      if (more) void more.then(() => requestIdleCallback(next, { timeout: 1500 }));
     };
     requestIdleCallback(next);
   }
 
   private screensOf(i: number): Screens {
-    const name = this.options.scenes[i]!;
-    const screens = this.list[i]!.screens;
-    const own = this.picked.get(name);
-    return own ? [screens[0], ...own] : screens;
+    return this.picked.get(this.options.scenes[i]!) ?? this.list[i]!.screens;
   }
 
   private async load(i: number): Promise<void> {
@@ -161,12 +162,18 @@ export class Stage {
     for (const n of [i, i + 1, i - 1, i + 2]) void this.load(n);
   }
 
-  /** Show other screens on the three phones of one scene. */
-  async pick(scene: string, screens: [string, string, string]): Promise<void> {
-    await this.fetch(screens);
-    this.picked.set(scene, screens);
-    const here = this.options.scenes[Math.round(this.at)] === scene;
-    if (here && !this.options.calm()) this.turns.forEach((_, i) => (this.turns[i] = -i * 0.16));
+  /** Show other screens in one scene. Devices without a new screen keep theirs. */
+  async pick(scene: string, laptop: string | undefined, phones: string[]): Promise<void> {
+    const i = this.options.scenes.indexOf(scene);
+    const before = this.screensOf(i);
+    const after = before.map((name, n) => (n ? phones[n - 1] : laptop) ?? name) as Screens;
+    await this.fetch(after);
+    this.picked.set(scene, after);
+    if (Math.round(this.at) === i && !this.options.calm()) {
+      after.forEach((name, n) => {
+        if (name !== before[n]) this.turns[n] = Math.max(0, n - 1) * -0.16;
+      });
+    }
     this.wake();
   }
 
@@ -265,12 +272,13 @@ export class Stage {
     lp.visible = lp.position.x > -11;
     // Between two different websites the laptop closes and opens again.
     const swap = before[0].split('-')[0] !== after[0].split('-')[0] ? Math.sin(raw * Math.PI) ** 0.8 : 0;
-    lp.open(mix(a.laptop.lid, b.laptop.lid, t) * (1 - swap * 0.97) * mix(0.03, 1, ease(MathUtils.clamp((this.open - 0.55) / 0.45, 0, 1))));
+    const shut = Math.max(swap, Math.sin(MathUtils.clamp(this.turns[0]!, 0, 1) * Math.PI) ** 0.8);
+    lp.open(mix(a.laptop.lid, b.laptop.lid, t) * (1 - shut * 0.97) * mix(0.03, 1, ease(MathUtils.clamp((this.open - 0.55) / 0.45, 0, 1))));
     this.phones.forEach((phone, i) => {
       place(phone, a.phones[i]!, b.phones[i]!, t, arrive(i + 1));
       // A phone turns round once, and its screen changes while its back is in view.
       if (before[i + 1] !== after[i + 1]) phone.rotation.y += t * Math.PI * 2;
-      phone.rotation.y += ease(Math.max(0, this.turns[i]!)) * Math.PI * 2;
+      phone.rotation.y += ease(Math.max(0, this.turns[i + 1]!)) * Math.PI * 2;
       phone.visible = Math.abs(phone.position.x) < 7.2;
     });
 
@@ -291,7 +299,7 @@ export class Stage {
     const a = this.studio.renderer.capabilities.getMaxAnisotropy();
     const targets = [this.laptop, ...this.phones];
     names.forEach((name, n) => {
-      if (this.shown[n] === name || (n > 0 && this.turns[n - 1]! < 0.5)) return;
+      if (this.shown[n] === name || this.turns[n]! < 0.5) return;
       this.shown[n] = name;
       void loadScreen(`/screens/${name}.webp`, a).then((tex) => {
         if (this.shown[n] !== name) return;

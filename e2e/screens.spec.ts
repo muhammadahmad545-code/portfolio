@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apps } from '../src/apps';
+import { apps, websites } from '../src/projects';
 import { poses } from '../src/scene/poses';
 
 const sizes = [
@@ -15,7 +15,7 @@ for (const [width, height] of sizes) {
     const wrong = await page.evaluate(() => {
       const out: string[] = [];
       if (document.documentElement.scrollWidth > innerWidth) out.push('the page is wider than the screen');
-      for (const el of document.querySelectorAll('h1 span, h2, h3, h4, dd, main p, main a, header a, header button, .lights, .pick label')) {
+      for (const el of document.querySelectorAll('h1 span, h2, h3, h4, dd, main p, main a, header a, header button, .lights, .picker label')) {
         const r = el.getBoundingClientRect();
         if (r.width && (r.left < 0 || r.right > innerWidth + 1)) out.push(`cut off: ${el.textContent}`);
       }
@@ -58,15 +58,16 @@ test('every picture of the page has a 3D scene', async ({ page }) => {
 
 test('every screen that is shown exists', async ({ page, request }) => {
   await page.goto('/');
-  const names = new Set([...Object.values(poses(false)).flatMap((p) => p.screens), ...apps.flatMap((a) => a.screens)]);
+  const names = new Set([...Object.values(poses(false)).flatMap((p) => p.screens), ...[...apps, ...websites].flatMap((p) => [...p.phones, ...(p.laptop ? [p.laptop] : [])])]);
   for (const name of names) expect((await request.get(`/screens/${name}.webp`)).status(), name).toBe(200);
 });
 
 test('choosing an app shows its own text', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('radio', { name: 'Scanly' }).check();
-  await expect(page.getByRole('link', { name: 'Get Scanly' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Get Plania' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Get the app, Scanly' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Get the app, Plania' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'See the code, DocBook' })).toBeVisible();
 });
 
 test('the menu works on a phone', async ({ page }) => {

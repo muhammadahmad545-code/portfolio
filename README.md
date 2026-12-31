@@ -19,3 +19,10 @@ npm run dev
 ```
 
 `npm run shots` makes the product pictures in `shots/` again. `npm run shots -- relay` makes only one. It uses Google Chrome.
+
+## Add a project
+
+1. Put its real screens in `public/screens` as `.webp` files, 1280 x 800 for the laptop and 780 wide for a phone.
+2. Add an entry to `src/projects.ts`: `websites`, `apps`, or `others` for code without screens.
+
+The page and the 3D devices take it from there. `npm test` checks that every screen exists.
