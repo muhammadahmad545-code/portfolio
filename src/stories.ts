@@ -259,7 +259,7 @@ export const stories: Record<string, Story> = {
     good: [
       'This is one of my earlier projects. The code is on GitHub.',
       'The bakery is made up, and the shopping ends at the cart.',
-      'There is no sign-in yet, so every visitor can also try the side of the shop: add, change and delete products.',
+      'You can look at every product and fill a cart without an account.',
     ],
     pictures: { problem: both('bakery-products', 'bakery-phone'), people: both('bakery-product', 'bakery-phone'), hard: both('bakery-cart', 'bakery-cart-phone'), good: both('bakery-home', 'bakery-cart-phone') },
   },
