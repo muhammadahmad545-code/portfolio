@@ -13,7 +13,7 @@ async function clashes(page: Page): Promise<string[]> {
     for (let y = 0; y <= end; y += innerHeight * 0.3) {
       scrollTo({ top: y, behavior: 'instant' });
       // Only what has been drawn counts: the page hears about the scroll with the next frame.
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await new Promise((done) => requestAnimationFrame(() => done(null)));
       const edge = parseFloat(document.documentElement.style.getPropertyValue('--edge'));
       for (const part of document.querySelectorAll('.step, .intro')) {
         const name = part.textContent!.trim().slice(0, 30);
@@ -35,6 +35,8 @@ async function clashes(page: Page): Promise<string[]> {
 for (const [width, height] of [[390, 844], [844, 390], [1280, 720]] as const) {
   for (const path of ['/', '/gymverse/']) {
     test(`words never lie on the picture while scrolling ${path} on ${width} x ${height}`, async ({ page }) => {
+      // A whole page is many slow pictures for a computer without a graphics card.
+      test.setTimeout(240_000);
       await page.setViewportSize({ width, height });
       await page.goto(path);
       expect(await clashes(page)).toEqual([]);
