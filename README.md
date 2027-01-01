@@ -2,6 +2,8 @@
 
 The website of Muhammad Ahmad, Full Stack Web and Mobile Engineer.
 
+**Live: https://muhammad-ahmad.pages.dev**
+
 ![Realtime Chat on a laptop and a phone](shots/chat.webp)
 
 - **Astro** sends each page as plain HTML, so it can be read before any script has loaded.
@@ -22,7 +24,7 @@ npm run dev
 
 `npm run share` makes the picture that WhatsApp and LinkedIn show next to a link. Run it again when the first screen changes.
 
-`npm run check` looks for mistakes in the code, and `npm test` runs the tests. GitHub runs both after every push.
+`npm run check` looks for mistakes in the code, and `npm test` runs the tests. GitHub runs both after every push. When both pass, it puts the new version online on Cloudflare Pages.
 
 ## Add a project
 
