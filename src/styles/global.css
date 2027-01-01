@@ -8,7 +8,7 @@
 
 /* Everything that stands for a choice or a button uses the accent colour. */
 ::selection { background: var(--accent); color: var(--on-accent); }
-:root { --bar: 3.6rem; scrollbar-color: var(--accent) transparent; }
+:root { --bar: 3.3rem; scrollbar-color: var(--accent) transparent; }
 
 *, *::before, *::after { box-sizing: border-box; }
 /* Text grows with very large monitors and never gets smaller than the visitor's own setting. */
