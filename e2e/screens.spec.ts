@@ -17,7 +17,7 @@ for (const [width, height] of sizes) {
     const wrong = await page.evaluate(() => {
       const out: string[] = [];
       if (document.documentElement.scrollWidth > innerWidth) out.push('the page is wider than the screen');
-      for (const el of document.querySelectorAll('h1 span, h2, h3, h4, dd, main p, main a, header a, header button, .lights, .picker label')) {
+      for (const el of document.querySelectorAll('h1 span, h2, h3, h4, dd, main p, main a, header a, header button, .picker label')) {
         const r = el.getBoundingClientRect();
         if (r.width && (r.left < 0 || r.right > innerWidth + 1)) out.push(`cut off: ${el.textContent}`);
       }
@@ -32,13 +32,42 @@ for (const [width, height] of sizes) {
   });
 }
 
-test('the chosen light is remembered', async ({ page }) => {
+test('light and colour are chosen, remembered and the same on every page', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  await page.getByRole('radio', { name: 'Evening' }).check();
-  await expect(page.locator('html')).toHaveAttribute('data-light', 'evening');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-light', 'evening');
-  await expect(page.getByRole('radio', { name: 'Evening' })).toBeChecked();
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-light', 'day');
+  await page.getByRole('button', { name: 'Change to night' }).click();
+  await page.getByRole('button', { name: 'Choose a colour' }).click();
+  await page.getByRole('radio', { name: 'Ocean' }).check();
+  for (const path of ['/', '/relay/', '/nothing-here/']) {
+    await page.goto(path);
+    await expect(root).toHaveAttribute('data-light', 'night');
+    await expect(root).toHaveAttribute('data-accent', 'ocean');
+    await expect(page.getByRole('button', { name: 'Change to day' })).toBeVisible();
+    await page.getByRole('button', { name: 'Choose a colour' }).click();
+    await expect(page.getByRole('radio', { name: 'Ocean' })).toBeChecked();
+  }
+});
+
+test('a light that no longer exists falls back to day or night', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('light', 'evening'));
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-light', 'night');
+});
+
+test('the colours have room on a small and a large screen', async ({ page }) => {
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/relay/');
+    await page.getByRole('button', { name: 'Choose a colour' }).click();
+    const wrong = await page.evaluate(() => {
+      const names = [...document.querySelectorAll('#colours span')].map((e) => e.getBoundingClientRect());
+      return names.filter((r, i) => r.left < 0 || r.right > innerWidth || (i && r.left < names[i - 1]!.right + 2)).length;
+    });
+    expect(wrong).toBe(0);
+  }
 });
 
 const pages = ['/', ...projects.map((s) => `/${s.id}/`)];

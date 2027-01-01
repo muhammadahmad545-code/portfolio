@@ -1,3 +1,4 @@
+import { stripColours } from '../looks';
 import type { Area, Screens } from './poses';
 import type { Light } from './studio';
 
@@ -23,6 +24,7 @@ export function boot(): void {
       screens: Object.fromEntries(parts.flatMap((p) => (p.dataset.screens ? [[p.dataset.scene!, p.dataset.screens.split(',') as Screens]] : []))),
       calm: () => calm.matches,
       light: root.dataset.light as Light,
+      colours: stripColours(),
       opening: !calm.matches && scrollY < innerHeight * 0.5,
       onReady: () => canvas.classList.add('on'),
     });
@@ -68,7 +70,7 @@ export function boot(): void {
       clearTimeout(wait);
       wait = window.setTimeout(measure, 80);
     });
-    addEventListener('light', (e) => stage.light((e as CustomEvent<Light>).detail));
+    addEventListener('look', () => stage.look(root.dataset.light as Light, stripColours()));
     for (const input of document.querySelectorAll<HTMLInputElement>('input[data-pick]')) {
       const { pick, laptop, phones } = input.dataset;
       const show = () => void stage.pick(pick!, laptop, phones!.split(' '));

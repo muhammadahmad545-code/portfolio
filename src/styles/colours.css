@@ -1,0 +1,62 @@
+/*
+ * All colours of the website. Two choices of the visitor decide them:
+ * data-light is day or night, data-accent is the family of colours.
+ * --s1 to --s8 are the folded strip, two for each of its four parts. The logo and the 3D picture read them from here.
+ * --accent is for buttons and marks, --on-accent for the words on it. Tests measure that all of it can be read.
+ */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --ink: #18131f;
+  --soft: #4a4456;
+  --panel: rgb(240 240 243 / 0.88);
+  --glass: rgb(255 255 255 / 0.84);
+  --rim: rgb(24 19 31 / 0.1);
+  --lift: 0 1px 2px rgb(24 19 31 / 0.06), 0 12px 32px -10px rgb(24 19 31 / 0.2);
+  --line: rgb(24 19 31 / 0.16);
+  --on-accent: #ffffff;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+}
+:root[data-light='night'] {
+  color-scheme: dark;
+  --bg: #0c0b0f;
+  --ink: #f6f3f7;
+  --soft: #b8b1be;
+  --panel: rgb(33 30 39 / 0.86);
+  --glass: rgb(20 18 24 / 0.82);
+  --rim: rgb(255 255 255 / 0.13);
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 16px 36px -12px rgb(0 0 0 / 0.7);
+  --line: rgb(246 243 247 / 0.2);
+  --on-accent: #120b10;
+}
+
+[data-accent='sunset'] { --s1: #f59e0b; --s2: #fde08a; --s3: #f0600f; --s4: #b3153f; --s5: #e8204d; --s6: #fb7185; --s7: #b024be; --s8: #63209a; }
+[data-accent='ocean'] { --s1: #12b5a6; --s2: #a5f0e2; --s3: #0a8fbd; --s4: #17508f; --s5: #2563eb; --s6: #7db4ff; --s7: #4f46e5; --s8: #37309f; }
+[data-accent='forest'] { --s1: #a8c41a; --s2: #e9f3a4; --s3: #43a047; --s4: #17693f; --s5: #0c9a6a; --s6: #83e2b8; --s7: #0f8a86; --s8: #155e63; }
+[data-accent='violet'] { --s1: #ea7fd0; --s2: #fcd3f0; --s3: #b832d8; --s4: #6f22a5; --s5: #7c3aed; --s6: #b9a0ff; --s7: #4d41d6; --s8: #332a92; }
+[data-accent='rose'] { --s1: #fb8fa3; --s2: #ffdfe4; --s3: #e0245e; --s4: #971646; --s5: #f43f75; --s6: #ffa3bb; --s7: #b01e5c; --s8: #741443; }
+
+:root[data-accent='sunset'] { --accent: #cb3a08; }
+:root[data-accent='ocean'] { --accent: #1d5fd0; }
+:root[data-accent='forest'] { --accent: #0d744b; }
+:root[data-accent='violet'] { --accent: #7830d2; }
+:root[data-accent='rose'] { --accent: #c41c58; }
+:root[data-light='night'][data-accent='sunset'] { --accent: #ffa05c; }
+:root[data-light='night'][data-accent='ocean'] { --accent: #78b8ff; }
+:root[data-light='night'][data-accent='forest'] { --accent: #56d79d; }
+:root[data-light='night'][data-accent='violet'] { --accent: #c3a0ff; }
+:root[data-light='night'][data-accent='rose'] { --accent: #ff8fae; }
+
+/* The colours themselves fade, so every part of a page changes at the same moment. */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --soft { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --glass { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --rim { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --on-accent { syntax: '<color>'; inherits: true; initial-value: #808080; }
+:root { transition: --bg 0.5s ease, --ink 0.5s ease, --soft 0.5s ease, --panel 0.5s ease, --glass 0.5s ease, --rim 0.5s ease, --line 0.5s ease, --accent 0.5s ease, --on-accent 0.5s ease; }
+/* Meanwhile no part fades on its own, or it would lag behind. */
+:root.changing :not(stop) { transition-property: transform, translate, opacity; }

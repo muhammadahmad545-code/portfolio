@@ -3,7 +3,7 @@ import {
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, WebGLRenderer,
 } from 'three';
 
-export type Light = 'day' | 'evening' | 'night';
+export type Light = 'day' | 'night';
 
 interface Setup {
   key: string;
@@ -16,10 +16,9 @@ interface Setup {
   from: [number, number, number];
 }
 
-/** The three lights of the studio. The page colours that go with them are in global.css. */
+/** The two lights of the studio. The page colours that go with them are in styles/colours.css. */
 export const LIGHTS: Record<Light, Setup> = {
   day: { key: '#fffaf2', keyPower: 2.25, sky: '#ffffff', ground: '#cfd8e2', fill: 1.0, env: 0.85, shadow: 0.24, from: [-5, 9, 7] },
-  evening: { key: '#ffd0a0', keyPower: 3.0, sky: '#7fa0d8', ground: '#22365c', fill: 0.9, env: 0.6, shadow: 0.42, from: [-8, 5.5, 6] },
   night: { key: '#dfe4ff', keyPower: 2.9, sky: '#4a4466', ground: '#120d18', fill: 0.7, env: 0.5, shadow: 0.6, from: [4, 10, 5] },
 };
 

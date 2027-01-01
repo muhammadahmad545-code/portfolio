@@ -1,60 +1,84 @@
 ---
+/** The links to the parts of the main page. They are the same on every page. */
+interface Props { home: boolean; part?: string }
+const { home, part } = Astro.props;
 const links = [
   { to: 'websites', name: 'Websites' },
   { to: 'apps', name: 'Apps' },
   { to: 'experience', name: 'Experience' },
-  { to: 'contact', name: 'Contact' },
+  { to: 'contact', name: 'Contact', main: true },
 ];
 ---
-<nav class="pill" aria-label="Parts of this page">
-  <button type="button" popovertarget="menu" title="Go to a part of this page">Menu</button>
+<nav aria-label="Main menu">
+  <button class="tool" type="button" popovertarget="menu" aria-label="Menu" title="Menu">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+  </button>
   <ul id="menu" popover>
-    {links.map((l) => <li><a href={`#${l.to}`}>{l.name}</a></li>)}
+    <li class="glide" aria-hidden="true"></li>
+    {links.map((l) => <li><a class:list={{ main: l.main }} href={`${home ? '' : '/'}#${l.to}`} aria-current={l.to === part ? 'true' : undefined}>{l.name}</a></li>)}
   </ul>
 </nav>
 
 <style>
-  button { display: none; font: inherit; color: var(--ink); background: none; border: 0; padding: 0.55rem 0.85rem; cursor: pointer; }
-  ul { list-style: none; margin: 0; padding: 0 0.35rem; }
-  a { display: block; padding: 0.6rem 0.65rem 0.5rem; color: var(--soft); text-decoration: none; border-bottom: 2px solid transparent; transition: color 0.2s; }
-  a:hover { color: var(--ink); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  a { display: block; text-decoration: none; font-weight: 600; white-space: nowrap; transition: color 0.2s, background-color 0.2s; }
+  .main { background: var(--accent); color: var(--on-accent); }
 
   @media (min-width: 45rem) {
     /* Enough room: the links stand next to each other. */
-    ul { display: flex; position: static; border: 0; background: none; color: inherit; width: auto; height: auto; overflow: visible; }
-    a[aria-current] { color: var(--ink); border-color: currentColor; }
+    ul { position: relative; inset: auto; display: flex; gap: 0.15rem; align-items: center; border: 0; background: none; color: inherit; width: auto; height: auto; overflow: visible; }
+    a { position: relative; padding: 0.5rem 0.95rem; border-radius: 10px; color: var(--soft); }
+    a:hover, a[aria-current] { color: var(--ink); }
+    a.main { margin-left: 0.5rem; padding-inline: 1.15rem; color: var(--on-accent); }
+    a.main:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
+    /* One soft mark glides from link to link. */
+    .glide { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w, 0); translate: var(--x, 0) 0; border-radius: 10px; background: color-mix(in srgb, var(--accent) 17%, transparent); opacity: var(--on, 0); transition: translate 0.35s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.35s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.25s; }
   }
-  @media (max-width: 23rem) { button { padding-inline: 0.55rem; } }
   @media (max-width: 44.99rem) {
-    button { display: block; }
-    ul { position: fixed; inset: 4.6rem var(--gutter) auto; width: auto; height: auto; border: 0; border-radius: 14px; padding: 0.5rem; background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgb(0 0 0 / 0.28); }
+    .glide { display: none; }
+    ul { position: fixed; inset: calc(var(--bar) + 1.5rem) calc(var(--gutter) - 0.6rem) auto; width: auto; height: auto; border: 1px solid var(--rim); border-radius: 18px; padding: 0.6rem; background: var(--bg); color: var(--ink); box-shadow: var(--lift); }
     ul::backdrop { background: rgb(10 6 14 / 0.35); }
-    a { font-size: 1.35rem; font-weight: 700; color: var(--ink); padding: 0.75rem 0.9rem; border-radius: 10px; }
-    a[aria-current] { background: var(--panel); }
+    a { font-size: 1.3rem; font-weight: 700; padding: 0.8rem 1rem; border-radius: 12px; }
+    a[aria-current]:not(.main) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+    a.main { margin-top: 0.4rem; text-align: center; }
   }
 </style>
 
 <script>
   const menu = document.querySelector<HTMLElement>('#menu')!;
+  const glide = menu.querySelector<HTMLElement>('.glide')!;
   const links = [...menu.querySelectorAll('a')];
+  const mark = (link = links.find((a) => a.hasAttribute('aria-current'))) => {
+    const on = !!link && !link.classList.contains('main');
+    glide.style.setProperty('--on', on ? '1' : '0');
+    if (!on) return;
+    glide.style.setProperty('--x', `${link.parentElement!.offsetLeft}px`);
+    glide.style.setProperty('--w', `${link.offsetWidth}px`);
+  };
+  for (const a of links) a.addEventListener('pointerenter', () => mark(a));
+  menu.addEventListener('pointerleave', () => mark());
+  new ResizeObserver(() => mark()).observe(menu);
   menu.addEventListener('click', (e) => {
     if ((e.target as Element).closest('a') && menu.matches(':popover-open')) menu.hidePopover();
   });
 
-  // Mark the part that is in the middle of the window.
-  const parts = [...document.querySelectorAll<HTMLElement>('main > *')];
-  const inView = new IntersectionObserver((all) => {
-    for (const e of all) {
-      if (!e.isIntersecting) continue;
-      const at = parts.indexOf(e.target as HTMLElement);
-      // A part without its own link belongs to the last link before it.
-      const past = parts.slice(0, at + 1).map((p) => `#${p.id}`);
-      const now = links.findLast((a) => past.includes(a.hash));
-      for (const a of links) {
-        if (a === now) a.setAttribute('aria-current', 'true');
-        else a.removeAttribute('aria-current');
+  // On the main page, mark the part that is in the middle of the window.
+  if (links[0]!.getAttribute('href')!.startsWith('#')) {
+    const parts = [...document.querySelectorAll<HTMLElement>('main > *')];
+    const inView = new IntersectionObserver((all) => {
+      for (const e of all) {
+        if (!e.isIntersecting) continue;
+        const at = parts.indexOf(e.target as HTMLElement);
+        // A part without its own link belongs to the last link before it.
+        const past = parts.slice(0, at + 1).map((p) => `#${p.id}`);
+        const now = links.findLast((a) => past.includes(a.hash));
+        for (const a of links) {
+          if (a === now) a.setAttribute('aria-current', 'true');
+          else a.removeAttribute('aria-current');
+        }
+        mark();
       }
-    }
-  }, { rootMargin: '-50% 0px -50% 0px' });
-  for (const p of parts) inView.observe(p);
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    for (const p of parts) inView.observe(p);
+  }
 </script>

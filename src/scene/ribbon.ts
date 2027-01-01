@@ -30,25 +30,23 @@ const RINGS = FLAT * 4 + BEND * 3 + 1;
 // Corners of the cross section, going round, with a small bevel.
 const SIDES = 8;
 
-const STOPS: [string, string][] = [
-  ['#F59E0B', '#FDE08A'],
-  ['#F0600F', '#B3153F'],
-  ['#E8204D', '#FB7185'],
-  ['#B024BE', '#63209A'],
-];
-
 export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
   private readonly pos: BufferAttribute;
   private readonly nor: BufferAttribute;
+  private readonly col: BufferAttribute;
+  private goal: Float32Array;
 
-  constructor() {
+  /** `colours` are two for each of the four parts. */
+  constructor(colours: string[]) {
     const verts = RINGS * SIDES * 2;
     const geometry = new BufferGeometry();
     const pos = new BufferAttribute(new Float32Array(verts * 3), 3).setUsage(DynamicDrawUsage);
     const nor = new BufferAttribute(new Float32Array(verts * 3), 3).setUsage(DynamicDrawUsage);
     geometry.setAttribute('position', pos);
     geometry.setAttribute('normal', nor);
-    geometry.setAttribute('color', new BufferAttribute(ringColours(), 3));
+    const goal = ringColours(colours);
+    const col = new BufferAttribute(goal.slice(), 3).setUsage(DynamicDrawUsage);
+    geometry.setAttribute('color', col);
 
     const index: number[] = [];
     for (let r = 0; r < RINGS - 1; r++) {
@@ -73,9 +71,23 @@ export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
     super(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0 }));
     this.pos = pos;
     this.nor = nor;
+    this.col = col;
+    this.goal = goal;
     this.castShadow = true;
     this.receiveShadow = true;
     this.frustumCulled = false;
+  }
+
+  /** New colours. `fade` then brings them in. */
+  paint(colours: string[]): void {
+    this.goal = ringColours(colours);
+  }
+
+  /** Moves part of the way to the chosen colours. 1 is all of it. */
+  fade(amount: number): void {
+    const now = this.col.array;
+    for (let i = 0; i < now.length; i++) now[i]! += (this.goal[i]! - now[i]!) * amount;
+    this.col.needsUpdate = true;
   }
 
   shape(p: RibbonShape): void {
@@ -139,7 +151,7 @@ export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
   }
 }
 
-function ringColours(): Float32Array {
+function ringColours(colours: string[]): Float32Array {
   const out = new Float32Array(RINGS * SIDES * 2 * 3);
   const c = new Color();
   const from = new Color();
@@ -151,8 +163,8 @@ function ringColours(): Float32Array {
   };
   put();
   for (let part = 0; part < 4; part++) {
-    from.set(STOPS[part]![0]);
-    to.set(STOPS[part]![1]);
+    from.set(colours[part * 2]!);
+    to.set(colours[part * 2 + 1]!);
     if (part === 0) {
       ring = 0;
       c.copy(from);
@@ -163,8 +175,8 @@ function ringColours(): Float32Array {
       put();
     }
     if (part === 3) break;
-    from.set(STOPS[part]![1]);
-    to.set(STOPS[part + 1]![0]);
+    from.set(colours[part * 2 + 1]!);
+    to.set(colours[part * 2 + 2]!);
     for (let i = 1; i <= BEND; i++) {
       const t = Math.min(1, Math.max(0, (i / BEND - 0.25) * 2));
       c.lerpColors(from, to, t);

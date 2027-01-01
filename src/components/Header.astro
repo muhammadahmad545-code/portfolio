@@ -1,0 +1,41 @@
+---
+/** The bar at the top, the same on every page. A project page also has a way back to its place on the main page. */
+import Logo from './Logo.astro';
+import Look from './Look.astro';
+import Menu from './Menu.astro';
+interface Props { home?: boolean; part?: string; back?: string }
+const { home = false, part, back } = Astro.props;
+const where = home ? 'Back to the top' : 'To the main page';
+---
+<header class="top">
+  <div class="bar">
+    <a class="brand" href={home ? '#main' : '/'} title={where} aria-label={`Muhammad Ahmad, ${where.toLowerCase()}`}><Logo /></a>
+    {back && (
+      <a class="back" href={back} title="Back to all projects on the main page" aria-label="All work">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        <span>All work</span>
+      </a>
+    )}
+    <div class="tools"><Menu home={home} part={part} /><Look /></div>
+  </div>
+</header>
+
+<style>
+  .top { position: fixed; z-index: 5; inset: 0 0 auto; padding: 0.9rem calc(var(--gutter) - 0.6rem) 0; pointer-events: none; }
+  /* Glass: what is behind it shines through, but never disturbs the words. */
+  .bar { pointer-events: auto; height: var(--bar); display: flex; align-items: center; gap: 0.5rem; padding: 0 0.6rem; border-radius: 18px; border: 1px solid var(--rim); background: var(--glass); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); box-shadow: var(--lift); }
+  .brand { padding: 0.4rem 0.5rem; border-radius: 10px; }
+  .back { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.85rem 0.5rem 0.65rem; border-radius: 10px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .back svg { transition: translate 0.2s ease; }
+  .back:hover { background: var(--panel); }
+  .back:hover svg { translate: -3px 0; }
+  .tools { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+  .bar :global(.tool) { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; color: var(--ink); background: none; cursor: pointer; transition: background-color 0.2s; }
+  .bar :global(.tool:hover) { background: var(--panel); }
+  @media (min-width: 45rem) { .bar :global([popovertarget='menu']) { display: none; } }
+  @media (max-width: 44.99rem) {
+    .tools { flex-direction: row-reverse; gap: 0.15rem; }
+    .back { padding: 0.65rem; }
+    .back span { display: none; }
+  }
+</style>

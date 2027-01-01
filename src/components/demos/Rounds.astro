@@ -28,12 +28,12 @@ import Choices from '../Choices.astro';
   .days :global(button.even) { background: color-mix(in srgb, var(--ink) 15%, var(--bg)); }
   .days :global(button:hover) { box-shadow: inset 0 0 0 2px var(--ink); }
   .days :global(button:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; z-index: 1; }
-  .days :global(button.due), .due::before { box-shadow: inset 0 0 0 3px #f2571f; }
+  .days :global(button.due), .due::before { box-shadow: inset 0 0 0 3px var(--accent); }
   .days :global(button.over), .over::before { background: repeating-linear-gradient(-45deg, #c9c3d1 0 5px, #aaa2b5 5px 10px); color: #18131f; }
   .days :global(button.over) { text-decoration: line-through; }
-  .days :global(button.done), .done::before { background: var(--button); color: var(--on-button); }
-  .days :global(button.next), .next::before { background: #7a12b0; color: #fff; }
-  .days :global(button.next.done) { box-shadow: inset 0 0 0 4px var(--button); }
+  .days :global(button.done), .done::before { background: var(--ink); color: var(--bg); }
+  .days :global(button.next), .next::before { background: var(--accent); color: var(--on-accent); }
+  .days :global(button.next.done) { box-shadow: inset 0 0 0 4px var(--ink); }
   .rounds .key-list { list-style: none; margin: 1.1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; font-weight: 600; }
   .key-list li { display: flex; align-items: center; gap: 0.55rem; }
   .key-list li::before { content: ''; width: 1.2rem; height: 1.2rem; border-radius: 6px; }

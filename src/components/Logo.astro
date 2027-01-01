@@ -1,0 +1,23 @@
+---
+/** The folded strip as a small picture, in the chosen colours. */
+---
+<svg viewBox="120 290 784 436" width="54" height="30" aria-hidden="true">
+  <defs>
+    {['a', 'b', 'c', 'd'].map((id) => <linearGradient id={`logo-${id}`} x2="0" y2="1"><stop class={`${id}1`} /><stop class={`${id}2`} offset="1" /></linearGradient>)}
+    <linearGradient id="logo-e" x2="0" y2="1">
+      <stop stop-color="#1a0d1f" stop-opacity="0" /><stop offset=".08" stop-color="#1a0d1f" stop-opacity=".5" /><stop offset=".92" stop-color="#1a0d1f" stop-opacity=".5" /><stop offset="1" stop-color="#1a0d1f" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#logo-b)" d="M290 300h124l160 416H450z" /><path fill="url(#logo-d)" d="M610 300h124l160 416H770z" />
+  <path fill="url(#logo-e)" d="M607 552h132l39 102H568z" /><path fill="#fff" d="M604 560h138l33 86H571z" />
+  <path fill="url(#logo-a)" d="M130 716h124l160-416H290z" /><path fill="url(#logo-c)" d="M450 716h124l160-416H610z" />
+</svg>
+
+<style>
+  svg { display: block; }
+  stop { transition: stop-color 0.6s ease; }
+  .a1 { stop-color: var(--s2); } .a2 { stop-color: var(--s1); }
+  .b1 { stop-color: var(--s3); } .b2 { stop-color: var(--s4); }
+  .c1 { stop-color: var(--s6); } .c2 { stop-color: var(--s5); }
+  .d1 { stop-color: var(--s7); } .d2 { stop-color: var(--s8); }
+</style>

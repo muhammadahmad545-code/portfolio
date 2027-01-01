@@ -35,9 +35,9 @@
   form .key { background: #0f5e59; color: #fff; }
   .line { position: relative; align-self: center; height: 3rem; }
   .line::before { content: ''; position: absolute; inset: calc(50% - 2px) 0.8rem; height: 4px; background: var(--ink); }
-  .line b { position: absolute; left: 50%; top: 50%; translate: -50% -50%; background: var(--button); color: var(--on-button); padding: 0.45rem 0.8rem; border-radius: 9px; font-weight: 700; z-index: 1; }
+  .line b { position: absolute; left: 50%; top: 50%; translate: -50% -50%; background: var(--accent); color: var(--on-accent); padding: 0.45rem 0.8rem; border-radius: 9px; font-weight: 700; z-index: 1; }
   .cut .line::before { background: linear-gradient(90deg, var(--ink) 9%, transparent 9% 26%, var(--ink) 26%); }
-  .line :global(i) { position: absolute; top: calc(50% - 9px); width: 18px; height: 18px; border-radius: 6px 6px 6px 2px; background: #f2571f; }
+  .line :global(i) { position: absolute; top: calc(50% - 9px); width: 18px; height: 18px; border-radius: 6px 6px 6px 2px; background: var(--accent); }
   .line :global(i.answer) { background: #1a9c62; border-radius: 50%; }
   @media (max-width: 48rem) {
     .scene { grid-template-columns: minmax(0, 1fr); }

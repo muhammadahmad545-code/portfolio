@@ -19,8 +19,8 @@ import Choices from '../Choices.astro';
   .two { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: start; }
   .paper { background: #fffdf8; color: #1f1c18; padding: 1.4rem 1.3rem 1.7rem; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 95% 100%, 90% calc(100% - 10px), 85% 100%, 80% calc(100% - 10px), 75% 100%, 70% calc(100% - 10px), 65% 100%, 60% calc(100% - 10px), 55% 100%, 50% calc(100% - 10px), 45% 100%, 40% calc(100% - 10px), 35% 100%, 30% calc(100% - 10px), 25% 100%, 20% calc(100% - 10px), 15% 100%, 10% calc(100% - 10px), 5% 100%, 0 calc(100% - 10px)); box-shadow: inset 0 0 0 100vmax #f6f1e6; }
   textarea { display: block; width: 100%; border: 0; background: none; color: inherit; resize: none; font: 500 1rem/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; padding: 0; white-space: pre; overflow-x: auto; }
-  textarea:focus-visible { outline: 3px solid #b4530a; outline-offset: 6px; }
-  .kind { width: fit-content; font-weight: 700; background: #b4530a; color: #fff; border-radius: 8px; padding: 0.25rem 0.7rem; }
+  textarea:focus-visible { outline: 3px solid currentColor; outline-offset: 6px; }
+  .kind { width: fit-content; font-weight: 700; background: var(--accent); color: var(--on-accent); border-radius: 8px; padding: 0.25rem 0.7rem; }
   h3 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin-top: 0.7rem; overflow-wrap: anywhere; }
   .sum { font-size: clamp(2.4rem, 5.5vw, 4.6rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin-top: 0.7rem; font-variant-numeric: tabular-nums; }
   .sum:empty { display: none; }

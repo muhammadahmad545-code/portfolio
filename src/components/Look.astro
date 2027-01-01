@@ -1,0 +1,68 @@
+---
+/** Two buttons: the colour of the website, and day or night. */
+import { accents } from '../looks';
+---
+<div class="look">
+  <button class="tool" type="button" popovertarget="colours" aria-label="Choose a colour" title="Choose a colour"><i class="dot"></i></button>
+  <button class="tool" type="button" data-light-button>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g class="sun"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></g>
+      <path class="moon" d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z" />
+    </svg>
+  </button>
+  <div id="colours" popover>
+    <fieldset>
+      <legend>Colour of the website</legend>
+      {accents.map((a) => (
+        <label>
+          <input type="radio" name="accent" value={a.id} />
+          <i class="swatch" data-accent={a.id}></i>
+          <span>{a.name}</span>
+        </label>
+      ))}
+    </fieldset>
+  </div>
+</div>
+
+<style>
+  .look { display: flex; gap: 0.15rem; }
+  /* The strip in small: its four parts next to each other. */
+  .dot, .swatch { background: linear-gradient(115deg, var(--s1) 0 25%, var(--s3) 25% 50%, var(--s5) 50% 75%, var(--s7) 75%); border-radius: 50%; }
+  .dot { width: 1.25rem; height: 1.25rem; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+  .sun, .moon { transform-origin: 12px 12px; transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.3s; }
+  .moon { opacity: 0; transform: rotate(-70deg) scale(0.4); }
+  :global([data-light='night']) .moon { opacity: 1; transform: none; }
+  :global([data-light='night']) .sun { opacity: 0; transform: rotate(70deg) scale(0.4); }
+
+  #colours { position: fixed; inset: calc(var(--bar) + 1.5rem) calc(var(--gutter) - 0.6rem) auto auto; width: 23.2rem; max-width: calc(100vw - 2 * var(--gutter) + 1.2rem); border: 1px solid var(--rim); border-radius: 18px; padding: 1rem 1.1rem 1.1rem; color: var(--ink); background: var(--bg); box-shadow: var(--lift); }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 0.3rem; }
+  legend { padding: 0 0 0.8rem; font-weight: 700; }
+  label { position: relative; display: grid; justify-items: center; gap: 0.5rem; flex: 1 1 0; min-width: 0; padding: 0.6rem 0 0.45rem; border-radius: 12px; cursor: pointer; font-size: 0.9rem; font-weight: 550; color: var(--soft); transition: background-color 0.2s, color 0.2s; }
+  label:hover { background: var(--panel); color: var(--ink); }
+  label:has(:checked) { color: var(--ink); background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 700; }
+  label:has(:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; }
+  input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .swatch { width: 2.2rem; height: 2.2rem; }
+  label:has(:checked) .swatch { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+  @media (max-width: 24rem) { #colours { padding-inline: 0.7rem; } fieldset { gap: 0; } label { font-size: 0.82rem; } }
+</style>
+
+<script>
+  import { setLook } from '../looks';
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('[data-light-button]')!;
+  const name = () => {
+    const text = `Change to ${root.dataset.light === 'day' ? 'night' : 'day'}`;
+    button.title = text;
+    button.setAttribute('aria-label', text);
+  };
+  button.addEventListener('click', () => {
+    setLook('light', root.dataset.light === 'day' ? 'night' : 'day');
+    name();
+  });
+  name();
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="accent"]')) {
+    input.checked = input.value === root.dataset.accent;
+    input.addEventListener('change', () => setLook('accent', input.value));
+  }
+</script>

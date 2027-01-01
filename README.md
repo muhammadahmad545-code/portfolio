@@ -7,7 +7,7 @@ The website of Muhammad Ahmad, Full Stack Web and Mobile Engineer.
 - **Astro** sends each page as plain HTML, so it can be read before any script has loaded.
 - **Three.js** draws the logo as one real folded strip. While you scroll, the strip opens and becomes the stage for the devices.
 - The devices show real screens of the projects, filled with sample data.
-- Day, evening and night change the light in the scene together with the colours of the page.
+- Day or night and five colours change the complete website together: the strip, the logo, the buttons and the parts to try. All of them are in `src/styles/colours.css`, and a test measures that every text can be read in each one.
 
 ## Run it
 

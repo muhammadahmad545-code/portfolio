@@ -61,6 +61,8 @@ export interface StageOptions {
   /** Other screens for a picture than the usual ones, by name. */
   screens: Record<string, Screens>;
   light: Light;
+  /** The eight colours of the strip. */
+  colours: string[];
   /** Play the opening, where the strip folds into the logo. */
   opening: boolean;
   /** Change without turning, for visitors who asked for less motion. */
@@ -71,7 +73,7 @@ export interface StageOptions {
 /** Everything that is drawn. It only draws while something moves. */
 export class Stage {
   private readonly studio: Studio;
-  private readonly ribbon = new Ribbon();
+  private readonly ribbon: Ribbon;
   private readonly bar: Mesh;
   private readonly laptop = new Laptop();
   private readonly phones = [new Phone('#2c2b31'), new Phone('#8d86a0'), new Phone('#c9a58a')];
@@ -105,6 +107,7 @@ export class Stage {
 
   constructor(private readonly options: StageOptions) {
     this.studio = new Studio(options.canvas);
+    this.ribbon = new Ribbon(options.colours);
     this.lightName = options.light;
     this.studio.light(options.light);
 
@@ -260,8 +263,10 @@ export class Stage {
     this.wake();
   }
 
-  light(name: Light): void {
-    this.lightName = name;
+  /** Changes the light and the colours together, slowly. */
+  look(light: Light, colours: string[]): void {
+    this.lightName = light;
+    this.ribbon.paint(colours);
     this.lightLeft = 1;
     this.wake();
   }
@@ -283,8 +288,11 @@ export class Stage {
     p.y = MathUtils.damp(p.y, p.gy, 4, dt);
     if (this.open < 1) this.open = Math.min(1, this.open + dt / 2.1);
     if (this.lightLeft > 0) {
-      this.studio.light(this.lightName, 1 - Math.exp(-dt * 6));
       this.lightLeft -= dt * 0.9;
+      // The last step arrives exactly.
+      const part = this.lightLeft > 0 ? 1 - Math.exp(-dt * 6) : 1;
+      this.studio.light(this.lightName, part);
+      this.ribbon.fade(part);
     }
 
     this.turns.forEach((v, i) => (this.turns[i] = Math.min(1, v + dt / 0.95)));

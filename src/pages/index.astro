@@ -1,6 +1,5 @@
 ---
 import Go from '../components/Go.astro';
-import Menu from '../components/Menu.astro';
 import Page from '../layouts/Page.astro';
 import Showcase from '../components/Showcase.astro';
 import { github } from '../projects';
@@ -8,12 +7,10 @@ const email = 'ahmadshafaqat545@gmail.com';
 const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 ---
 <Page
-  main
+  header={{ home: true }}
   title="Muhammad Ahmad, Full Stack Web and Mobile Engineer"
   description="Muhammad Ahmad builds websites and Android apps, from the screens to the server. Based in Lahore, Pakistan."
 >
-  <Menu slot="tools" />
-
   <main id="main">
     <section class="hero" data-scene="hero">
       <h1><span>Muhammad</span> <span>Ahmad</span></h1>

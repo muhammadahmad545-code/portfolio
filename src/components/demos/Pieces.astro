@@ -19,7 +19,7 @@
   .device:last-child { text-align: right; }
   .wire { height: 4px; border-radius: 2px; background: var(--ink); position: relative; transition: opacity 0.3s; }
   .cut .wire { background: linear-gradient(90deg, var(--ink) 42%, transparent 42% 58%, var(--ink) 58%); opacity: 0.55; }
-  .wire i { position: absolute; top: -8px; left: 0; width: 20px; height: 20px; border-radius: 5px; background: #f2571f; opacity: 0; }
+  .wire i { position: absolute; top: -8px; left: 0; width: 20px; height: 20px; border-radius: 5px; background: var(--accent); opacity: 0; }
   .going .wire i { opacity: 1; animation: go 0.26s linear infinite; }
   @keyframes go { from { left: 0; } to { left: calc(100% - 20px); } }
   .grid { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(20, 1fr); gap: clamp(3px, 0.5vw, 8px); }
@@ -37,8 +37,8 @@
   const start = $<HTMLButtonElement>('[data-start]');
   const cut = $<HTMLButtonElement>('[data-cut]');
   const mb = (n: number) => `${n / 2} MB`;
-  // From amber to violet, like the strip.
-  cells.forEach((c, i) => c.style.setProperty('--c', `color-mix(in oklab, ${i < 20 ? '#ffb02e' : '#ef3b3b'}, ${i < 20 ? '#ef3b3b' : '#7a12b0'} ${(i % 20) * 5}%)`));
+  // All colours of the strip, one after the other.
+  cells.forEach((c, i) => c.style.setProperty('--c', `color-mix(in oklab, var(${i < 20 ? '--s1' : '--s5'}), var(${i < 20 ? '--s5' : '--s7'}) ${(i % 20) * 5}%)`));
   let done = 0;
   let timer = 0;
   let saved = 0;

@@ -17,6 +17,6 @@ const { name, label, items, chosen = items[0]!.value } = Astro.props;
   input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
   span { display: block; padding: 0.55rem 0.9rem; border-radius: 10px; font-weight: 600; background: var(--panel); transition: background-color 0.2s, color 0.2s; }
   label:hover span { box-shadow: inset 0 0 0 2px var(--line); }
-  input:checked + span { background: var(--button); color: var(--on-button); }
+  input:checked + span { background: var(--accent); color: var(--on-accent); }
   input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 3px; }
 </style>

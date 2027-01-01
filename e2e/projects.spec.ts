@@ -89,9 +89,9 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], 
       const wrong = await page.evaluate(() => {
         const out: string[] = [];
         if (document.documentElement.scrollWidth > innerWidth) out.push('the page is wider than the screen');
-        const top = [...document.querySelectorAll('header .brand, header .back, header .lights')].map((e) => e.getBoundingClientRect());
+        const top = [...document.querySelectorAll('header .brand, header .back, header .tools')].map((e) => e.getBoundingClientRect());
         if (top.some((r, i) => i && r.left < top[i - 1]!.right)) out.push('the header is too tight');
-        for (const el of document.querySelectorAll('h1, h2, h3, main p, main li, main a, main button, main input:not([type=radio]), header a, .lights, main label:not(.hide)')) {
+        for (const el of document.querySelectorAll('h1, h2, h3, main p, main li, main a, main button, main input:not([type=radio]), header a, .look, main label:not(.hide)')) {
           const r = el.getBoundingClientRect();
           if (r.width && (r.left < 0 || r.right > innerWidth + 1)) out.push(`cut off: ${el.textContent}`);
         }

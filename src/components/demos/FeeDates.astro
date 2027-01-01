@@ -28,7 +28,13 @@ import Choices from '../Choices.astro';
   ol { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.6rem; }
   ol :global(li) { padding: 0.8rem 0.9rem; border-radius: 12px; background: var(--panel); font-weight: 600; }
   ol :global(b) { display: block; font-size: clamp(2rem, 4.4vw, 3.6rem); font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-  #right :global(li) { color: #18131f; background: var(--strip); }
+  #right :global(li) { color: #18131f; background: color-mix(in oklab, var(--c) 62%, #fff); }
+  #right :global(li:nth-child(1)) { --c: var(--s2); }
+  #right :global(li:nth-child(2)) { --c: var(--s1); }
+  #right :global(li:nth-child(3)) { --c: var(--s3); }
+  #right :global(li:nth-child(4)) { --c: var(--s6); }
+  #right :global(li:nth-child(5)) { --c: var(--s5); }
+  #right :global(li:nth-child(6)) { --c: var(--s7); }
   #wrong :global(li.off) { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--soft); }
   .letter { border-top: 1px solid var(--line); padding-top: 1.6rem; }
   #letter { margin-top: 1rem; white-space: pre-line; max-width: 34rem; min-height: 12em; padding: 1.1rem 1.3rem; border-radius: 4px 16px 16px 16px; background: #dcf6c8; color: #17230f; }
@@ -46,14 +52,12 @@ import Choices from '../Choices.astro';
   const joined = $<HTMLInputElement>('#joined');
   const pause = $<HTMLInputElement>('#pause');
   const letter = $<HTMLElement>('#letter');
-  const strip = ['#ffc04a', '#ff9f38', '#ff7f45', '#ff7280', '#f58bc4', '#d6a4f5'];
   const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
   const whole = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const show = (id: string, dates: Date[], right?: Date[]) => {
     $(id).replaceChildren(...dates.map((d, i) => {
       const li = make('li', {}, make('b', {}, String(d.getUTCDate())), month.format(d));
       if (right) li.classList.toggle('off', right[i]!.getTime() !== d.getTime());
-      else li.style.setProperty('--strip', strip[i]!);
       return li;
     }));
   };
