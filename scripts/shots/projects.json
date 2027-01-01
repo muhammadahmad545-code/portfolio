@@ -1,4 +1,5 @@
 {
+  "portfolio": { "colour": "#8a1fb0", "site": true },
   "chat": { "colour": "#0b5a5e", "laptop": "chat-chat", "phones": ["chat-phone-chats"] },
   "gymverse": { "colour": "#a8d61f", "laptop": "gymverse-home", "phones": ["gymverse-phone-dashboard"] },
   "relay": { "colour": "#0f766e", "laptop": "relay-laptop", "phones": ["relay-receiving"] },

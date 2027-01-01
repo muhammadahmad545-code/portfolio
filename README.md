@@ -4,7 +4,7 @@ The website of Muhammad Ahmad, Full Stack Web and Mobile Engineer.
 
 **Live: https://muhammad-ahmad.pages.dev**
 
-![Realtime Chat on a laptop and a phone](shots/chat.webp)
+[![This portfolio on a laptop by day and on a phone by night](shots/portfolio.webp)](https://muhammad-ahmad.pages.dev)
 
 - **Astro** sends each page as plain HTML, so it can be read before any script has loaded.
 - **Three.js** draws the logo as one real folded strip. While you scroll, the strip opens and becomes the stage for the devices.
@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-`npm run shots -- relay` makes the product picture of one project in `shots/`, and `npm run shots` makes all of them. It uses Google Chrome. Only pictures that are in use belong in the repository.
+`npm run shots -- portfolio` makes the picture at the top of this page. `npm run shots -- relay` makes the one of a project, and `npm run shots` makes all of them in `shots/`. It uses Google Chrome. Only pictures that are in use belong in the repository.
 
 `npm run share` makes the picture that WhatsApp and LinkedIn show next to a link. Run it again when the first screen changes.
 

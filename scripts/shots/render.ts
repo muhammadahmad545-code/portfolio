@@ -14,7 +14,7 @@ async function shot(p: Project, w: number, h: number): Promise<void> {
   studio.light('day');
   studio.floor.material.opacity = 0.34;
   const most = studio.renderer.capabilities.getMaxAnisotropy();
-  const picture = (name: string) => loadScreen(`/screens/${name}.webp`, most);
+  const picture = (name: string) => loadScreen(name.startsWith('data:') ? name : `/screens/${name}.webp`, most);
 
   if (p.laptop) {
     const laptop = new Laptop();
