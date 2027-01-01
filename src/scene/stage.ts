@@ -82,6 +82,11 @@ export class Stage {
   private list: Pose[] = [];
   private views: View[] = [];
   private sizes: number[] = [];
+  private edges: number[] = [];
+  private edge = 0;
+  private words = 0;
+  /** Height of the whole view in pixels. On an upright screen the canvas shows the upper half of it. */
+  private full = 1;
   private at = 0;
   private goal = 0;
   private open = 1;
@@ -219,18 +224,22 @@ export class Stage {
     const { renderer, camera } = this.studio;
     renderer.setPixelRatio(this.detail());
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    const full = tall ? h * 2 : h;
+    this.full = full;
+    camera.aspect = w / full;
     const all = poses(tall);
     this.list = this.options.scenes.map((name) => ({ ...all[name]!, screens: this.options.screens[name] ?? all[name]!.screens }));
-    this.views = this.list.map((pose, i) => fit(pose, areas[i]!, w, h, camera.fov));
+    this.views = this.list.map((pose, i) => fit(pose, areas[i]!, w, full, camera.fov));
     this.sizes = this.list.map((pose, i) => {
       if (!pose.sticker) return 0;
       const view = this.views[i]!;
-      const { size, middle } = stickerSize(pose, view, sticker * (pose.sticker.size ?? 1), h, camera.fov);
+      const { size, middle } = stickerSize(pose, view, sticker * (pose.sticker.size ?? 1), full, camera.fov);
       const beside = areas[i]!.middle;
-      if (pose.sticker.level && beside !== undefined) view.shift[1] = 0.5 - (beside + middle) / h;
+      if (pose.sticker.level && beside !== undefined) view.shift[1] = 0.5 - (beside + middle) / full;
       return size;
     });
+    this.edges = areas.map((a) => a.edge ?? 0);
+    this.keepClear(this.reach());
     this.wake();
   }
 
@@ -250,9 +259,13 @@ export class Stage {
   }
 
   /** Where the page is: 0 is the first pose, 1 the second, and so on. */
-  go(position: number): void {
-    if (position === this.goal) return;
+  /** `words` is how far the words that are on the screen now reach to the right. */
+  go(position: number, words: number): void {
+    if (position === this.goal && words === this.words) return;
     this.goal = position;
+    this.words = words;
+    // At once, because the next frame can take a while on a slow device.
+    this.keepClear(Math.max(this.edge, this.reach()));
     this.near();
     this.wake();
   }
@@ -269,6 +282,17 @@ export class Stage {
     this.ribbon.paint(colours);
     this.lightLeft = 1;
     this.wake();
+  }
+
+  /** How far the words reach to the right. While two parts are in view, the wider one counts,
+   * both where the page is and where the picture still is after a quick scroll. */
+  private reach(): number {
+    return Math.max(this.words, ...[this.at, this.goal].flatMap((p) => [this.edges[Math.floor(p)] ?? 0, this.edges[Math.ceil(p)] ?? 0]));
+  }
+
+  private keepClear(edge: number): void {
+    this.edge = edge;
+    document.documentElement.style.setProperty('--edge', `${Math.round(edge)}px`);
   }
 
   private wake(): void {
@@ -297,7 +321,12 @@ export class Stage {
 
     this.turns.forEach((v, i) => (this.turns[i] = Math.min(1, v + dt / 0.95)));
 
+    // The picture makes room at once, and comes back slowly.
+    const reach = this.reach();
+    this.keepClear(reach > this.edge ? reach : MathUtils.damp(this.edge, reach, 9, dt));
+
     const still =
+      this.edge - reach < 0.5 &&
       Math.abs(this.at - this.goal) < 0.0004 && Math.abs(p.x - p.gx) < 0.001 && Math.abs(p.y - p.gy) < 0.001 && this.open >= 1 && this.lightLeft <= 0 && this.turns.every((v) => v >= 1);
     if (still) this.at = this.goal;
     this.draw();
@@ -369,7 +398,8 @@ export class Stage {
 
     const w = this.options.canvas.clientWidth;
     const h = this.options.canvas.clientHeight;
-    camera.setViewOffset(w, h, -mix(va.shift[0], vb.shift[0], t) * w, mix(va.shift[1], vb.shift[1], t) * h, w, h);
+    const { full } = this;
+    camera.setViewOffset(w, full, -mix(va.shift[0], vb.shift[0], t) * w, mix(va.shift[1], vb.shift[1], t) * full, w, h);
     this.studio.render();
   }
 

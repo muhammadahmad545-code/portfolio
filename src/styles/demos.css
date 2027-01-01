@@ -20,7 +20,10 @@
 .write { display: flex; gap: 0.5rem; }
 .write input { flex: 1; min-width: 0; font: inherit; color: inherit; background: #fff; border: 1px solid rgb(0 0 0 / 0.4); border-radius: 10px; padding: 0.7rem 0.8rem; }
 @keyframes come { from { opacity: 0; transform: translateY(8px); } }
-/* On a phone the parts are taller than the screen, so the answer stays in view. */
+/* On a phone the parts are taller than the screen, so the answer stands right below the first buttons. */
 @media (max-width: 48rem) {
-  .tell { position: sticky; bottom: 0; z-index: 2; background: var(--bg); padding: 0.7rem 0; font-size: 1.05rem; }
+  .board { display: flex; flex-direction: column; }
+  .board > * { order: 1; }
+  .board > :first-child { order: -1; }
+  .board > .tell { order: 0; font-size: 1.05rem; }
 }

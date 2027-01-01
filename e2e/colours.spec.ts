@@ -17,6 +17,7 @@ function unreadable(): string[] {
     }
     return known.get(css)!;
   };
+  const coloursIn = (gradient: string): string[] => gradient.match(/(?:rgba?|color|oklab)\([^)]*\)/g) ?? [];
   const over = (top: Colour, below: Colour): Colour => [0, 1, 2].map((i) => top[i]! * top[3] + below[i]! * (1 - top[3])).concat(1) as Colour;
   const light = (c: Colour) => {
     const [r, g, b] = c.slice(0, 3).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
@@ -38,11 +39,13 @@ function unreadable(): string[] {
     const el = words.currentNode.parentElement!;
     if (!text || el.closest('script, style, svg, .hide, .skip, :disabled, option')) continue;
     const style = getComputedStyle(el);
+    const filled = style.backgroundClip === 'text';
+    const inks = (filled ? coloursIn(style.backgroundImage) : [style.color]).map(read);
     const layers: Colour[] = [];
-    for (let e: Element | null = el; e; e = e.parentElement) {
+    for (let e: Element | null = filled ? el.parentElement : el; e; e = e.parentElement) {
       const { backgroundColor, backgroundImage } = getComputedStyle(e);
       // Stripes count with their darkest colour; the words on them are dark.
-      const stripes = (backgroundImage.match(/rgba?\([^)]*\)/g) ?? []).map(read).sort((a, b) => light(a) - light(b));
+      const stripes = coloursIn(backgroundImage).map(read).sort((a, b) => light(a) - light(b));
       layers.unshift(stripes[0] ?? read(backgroundColor));
       if (e.matches('[popover]:not(:popover-open)') && innerWidth < 720) break;
     }
@@ -51,7 +54,8 @@ function unreadable(): string[] {
     const need = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
     for (const base of bases) {
       const back = layers.reduce((below, top) => over(top, below), base);
-      const has = contrast(over(read(style.color), back), back);
+      // Letters filled with several colours: each of them counts.
+      const has = Math.min(...inks.map((ink) => contrast(over(ink, back), back)));
       if (has < need) out.add(`${text.slice(0, 40)}: ${has.toFixed(2)} instead of ${need}`);
     }
   }

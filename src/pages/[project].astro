@@ -143,8 +143,6 @@ const Demo = demos[project.id]!;
   dt { font-weight: 750; }
   dd { margin: 0; }
 
-  /* The part to try lies over the 3D picture. */
-  .over { position: relative; z-index: 3; background: var(--bg); padding: clamp(5rem, 11svh, 8rem) var(--gutter); }
   .over > :global(*) { max-width: 96rem; }
   .lead h2 { max-width: 22ch; }
   .lead p { margin-top: 1rem; font-size: 1.2rem; max-width: 38rem; }
@@ -155,7 +153,6 @@ const Demo = demos[project.id]!;
     dl > div { grid-template-columns: minmax(0, 1fr); font-size: 1.1rem; }
   }
   @media (max-aspect-ratio: 85/100) {
-    .first { padding-top: 54svh; min-height: 100svh; }
     .first .text { width: 100%; max-width: 36rem; }
     h1 { font-size: clamp(2.7rem, 13.2vw, 7rem); }
     .text p.what { font-size: 1.25rem; margin-top: 0.9rem; }
@@ -166,7 +163,6 @@ const Demo = demos[project.id]!;
     .text p.what { font-size: 1.05rem; margin-top: 0.7rem; }
     .first .made { display: none; }
     ul { font-size: 0.95rem; line-height: 1.4; gap: 0.6rem; margin-top: 0.8rem; }
-    .over { padding-top: 4.6rem; }
   }
 </style>
 

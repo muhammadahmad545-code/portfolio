@@ -20,6 +20,8 @@ export interface Area {
   height: number;
   /** The middle of the text, where the text stands beside the picture. */
   middle?: number;
+  /** Where the words beside the picture end. Nothing is drawn to the left of it. */
+  edge?: number;
 }
 export interface Pose {
   /** Screens on the laptop and the three phones. An empty name is a device that is not in the picture. */
@@ -126,8 +128,11 @@ const HERO: Screens = ['gymverse-home', 'nearchat-chat', 'plania-home', 'clocked
 
 /** All pictures of the page, by the name in `data-scene`. */
 export function poses(tall: boolean): Record<string, Pose> {
-  // Beside text the backdrop moves away from it, so no word stands on its edge.
-  const aside = (shape: RibbonShape, x: number): RibbonShape => (tall ? shape : { ...shape, x });
+  // Beside text the backdrop moves away from it, and its front end further back, so its real edge is in view.
+  const aside = (shape: RibbonShape, x: number): RibbonShape => {
+    const [first, ...rest] = shape.parts;
+    return tall ? shape : { ...shape, x, z: shape.z - 0.75, parts: [first - 0.75, ...rest] };
+  };
   return {
     hero: {
       screens: HERO,
@@ -159,7 +164,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [3.2, 1.6, 10.6],
       look: [0.05, 1.05, 0.6],
       box: [4.5, 3.2],
-      ribbon: BACKDROP,
+      ribbon: aside(BACKDROP, 1.2),
       bar: 0,
       laptop: { at: [-0.15, 0.09, 0.5], turn: [0, 0.12, 0], scale: 1.06, lid: 1.9 },
       phones: [{ at: [1.75, 0.94, 1.65], turn: [-0.1, -0.06, 0], scale: 1.02 }, away, away],
@@ -169,7 +174,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [-1.5, 1.25, 9.6],
       look: [tall ? 0.1 : -0.3, 1.1, 0.6],
       box: [tall ? 4.1 : 4.9, 3.2],
-      ribbon: BACKDROP,
+      ribbon: aside(BACKDROP, 0.5),
       bar: 0,
       laptop: { at: [0.05, 0.09, 0.4], turn: [0, -0.08, 0], scale: 1.12, lid: 1.94 },
       phones: [tall ? awayLeft : { at: [-2.0, 0.965, 1.75], turn: [-0.08, 0.3, 0], scale: 1.05 }, away, away],
@@ -179,7 +184,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [0.9, 0.7, 9.2],
       look: [-0.42, 1.2, 0.6],
       box: [4.5, 3.2],
-      ribbon: BACKDROP,
+      ribbon: aside(BACKDROP, 0.95),
       bar: 0,
       laptop: { at: [-0.75, 0.09, -0.35], turn: [0, 0.34, 0], scale: 1.06, lid: 1.9 },
       phones: [{ at: [1.0, 1.225, 2.1], turn: [-0.05, -0.3, 0], scale: 1.36 }, away, away],
@@ -189,7 +194,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [2.4, 1.3, 10.2],
       look: [0.1, 1.05, 0.6],
       box: [4.6, 3.1],
-      ribbon: STUDIO,
+      ribbon: aside(STUDIO, 1.25),
       bar: 0,
       laptop: { at: [-0.1, 0.09, 0.4], turn: [0, 0.1, 0], scale: 1.1, lid: 1.92 },
       phones: [{ at: [1.85, 0.95, 1.6], turn: [-0.08, -0.1, 0], scale: 1.02 }, away, away],
@@ -208,7 +213,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       screens: ['gymverse-admin', 'gymverse-phone-dashboard', 'plania-home', 'clocked-today-dark'],
       from: [1.6, 2.3, 9.6],
       look: [0, 1.0, 0.6],
-      box: tall ? [4.4, 3.7] : [3.9, 3],
+      box: tall ? [4.4, 3.7] : [4.3, 3],
       ribbon: aside(STUDIO, 0.35),
       bar: 0,
       laptop: { at: [0, 0.09, 0.5], turn: [0, 0.06, 0], scale: 1.16, lid: 1.95 },
@@ -219,7 +224,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [1.9, 1.4, 10.2],
       look: [0.1, 1.05, 0.6],
       box: [4.6, 3.1],
-      ribbon: aside(BACKDROP, 0.95),
+      ribbon: aside(BACKDROP, 1.2),
       bar: 0,
       laptop: { at: [-0.1, 0.09, 0.4], turn: [0, 0.08, 0], scale: 1.1, lid: 1.92 },
       phones: [phone(1.8, 1.7, -0.12, 1.04), away, away],
@@ -239,7 +244,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [0.7, 0.9, 9.6],
       look: [0, 1.15, 0.6],
       box: [4.6, 3],
-      ribbon: BACKDROP,
+      ribbon: aside(BACKDROP, 1.0),
       bar: 0,
       laptop: gone,
       phones: [phone(-1.4, 0.7, 0.34, 1.16), phone(0, 1.6, 0.04, 1.3), phone(1.26, 0.7, -0.28, 1.16)],
@@ -259,7 +264,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [2.6, 1.1, 9.8],
       look: [0, 1.12, 0.6],
       box: [4.7, 3],
-      ribbon: STUDIO,
+      ribbon: aside(STUDIO, 1.15),
       bar: 0,
       laptop: gone,
       phones: [phone(-1.45, 0.1, -0.1, 1.22), phone(-0.05, 1.0, -0.1, 1.22), phone(1.35, 1.9, -0.1, 1.22)],
@@ -269,7 +274,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [-0.5, 0.9, 9.6],
       look: [0, 1.15, 0.6],
       box: [4.6, 3],
-      ribbon: aside(BACKDROP, 0.5),
+      ribbon: aside(BACKDROP, 0.95),
       bar: 0,
       laptop: gone,
       phones: [phone(0, 1.6, 0, 1.3), phone(-1.32, 0.7, 0.3, 1.16), phone(1.42, 0.7, -0.3, 1.16)],
@@ -280,7 +285,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [-2.6, 0.9, 9.4],
       look: [0, 1.42, 0.6],
       box: [tall ? 3.2 : 3.9, 3.5],
-      ribbon: aside(BACKDROP, 1.25),
+      ribbon: aside(BACKDROP, 1.55),
       bar: 0,
       laptop: gone,
       phones: [phone(0, 1.2, 0.16, 1.62), away, away],
