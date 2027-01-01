@@ -20,6 +20,8 @@ npm run dev
 
 `npm run shots -- relay` makes the product picture of one project in `shots/`, and `npm run shots` makes all of them. It uses Google Chrome. Only pictures that are in use belong in the repository.
 
+`npm run share` makes the picture that WhatsApp and LinkedIn show next to a link. Run it again when the first screen changes.
+
 `npm run check` looks for mistakes in the code, and `npm test` runs the tests. GitHub runs both after every push.
 
 ## Add a project

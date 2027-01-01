@@ -131,6 +131,20 @@ test('the main page and the project pages have the same order', async ({ request
   }
 });
 
+test('search engines and shared links know every page', async ({ request }) => {
+  const list = await (await request.get('/sitemap.xml')).text();
+  const pages = [...list.matchAll(/<loc>(.+?)<\/loc>/g)].map((m) => m[1]!);
+  expect(pages.map((p) => new URL(p).pathname)).toEqual(['/', ...projects.map((p) => `/${p.id}/`)]);
+  for (const page of pages) {
+    const html = await (await request.get(new URL(page).pathname)).text();
+    expect(html).toContain(`<link rel="canonical" href="${page}">`);
+    const picture = html.match(/property="og:image" content="([^"]+)"/)![1]!;
+    expect((await request.get(new URL(picture).pathname)).headers()['content-type']).toBe('image/jpeg');
+  }
+  expect(await (await request.get('/robots.txt')).text()).toContain(new URL('/sitemap.xml', pages[0]).href);
+  expect(await (await request.get('/404.html')).text()).toContain('content="noindex"');
+});
+
 test('links that leave the portfolio open in a new tab', async ({ request }) => {
   let outside = 0;
   for (const path of ['/', ...projects.map((p) => `/${p.id}/`)]) {

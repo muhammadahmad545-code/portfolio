@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "playwright test",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "share": "node scripts/share.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
