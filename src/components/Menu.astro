@@ -36,11 +36,11 @@ const links = [
   }
   @media (max-width: 44.99rem) {
     .glide { display: none; }
-    ul { position: fixed; inset: calc(var(--bar) + 1.5rem) calc(var(--gutter) - 0.6rem) auto; width: auto; height: auto; border: 1px solid var(--rim); border-radius: 18px; padding: 0.6rem; background: var(--bg); color: var(--ink); box-shadow: var(--lift); }
+    ul { position: fixed; inset: calc(var(--bar) + 1.5rem) calc(var(--gutter) - 0.6rem) auto auto; width: 11.5rem; height: auto; border: 1px solid var(--rim); border-radius: 16px; padding: 0.45rem; background: var(--bg); color: var(--ink); box-shadow: var(--lift); }
     ul::backdrop { background: rgb(10 6 14 / 0.35); }
-    a { font-size: 1.3rem; font-weight: 700; padding: 0.8rem 1rem; border-radius: 12px; }
+    a { display: flex; align-items: center; min-height: 2.75rem; font-size: 1rem; font-weight: 600; padding: 0 0.9rem; border-radius: 10px; }
     a[aria-current]:not(.main) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
-    a.main { margin-top: 0.4rem; text-align: center; }
+    a.main { margin-top: 0.3rem; justify-content: center; }
   }
 </style>
 
