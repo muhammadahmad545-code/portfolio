@@ -26,6 +26,10 @@ for (const [width, height] of sizes) {
       const intro = document.querySelector('.intro')!.getBoundingClientRect();
       if (name.top < header - 24) out.push('the name is under the header');
       if (intro.top < name.bottom) out.push('the introduction covers the name');
+      // On a phone the name has two lines, and both stand in the middle.
+      const [first, last] = [...document.querySelectorAll('h1 span')].map((e) => e.getBoundingClientRect());
+      const middles = last!.top >= first!.bottom ? [first!, last!].map((r) => (r.left + r.right) / 2) : [(first!.left + last!.right) / 2];
+      if (middles.some((x) => Math.abs(x - document.documentElement.clientWidth / 2) > innerWidth * 0.02)) out.push('the name is not in the middle');
       return out;
     });
     expect(wrong).toEqual([]);

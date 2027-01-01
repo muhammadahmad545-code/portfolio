@@ -97,7 +97,7 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 <style>
   .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(5rem, 11svh, 7.5rem) var(--gutter) clamp(1.5rem, 5svh, 3rem); }
   /* The name is wide enough to fill the page and stands behind the ribbon. */
-  h1 { font-weight: 800; font-stretch: 125%; font-size: calc((100vw - 2 * var(--gutter)) / 11.5); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; position: relative; z-index: 0; }
+  h1 { font-weight: 800; font-stretch: 125%; font-size: calc((100vw - 2 * var(--gutter)) / 11.5); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; text-align: center; position: relative; z-index: 0; }
   /* The second name has the colours of the strip. The space at the end keeps its last letter whole. */
   h1 span:last-child { background: linear-gradient(95deg, var(--name1), var(--name2) 50%, var(--name3)); background-clip: text; color: transparent; padding-right: 0.05em; }
   .intro { position: relative; z-index: 2; max-width: 17.5rem; }
@@ -121,10 +121,10 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 
   @media (max-aspect-ratio: 85/100) {
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 7.05); padding-bottom: 0.16em; }
-    h1 span { display: block; width: max-content; }
+    h1 span { display: block; width: max-content; margin-inline: auto; }
     /* The name stands in the window of the picture, the rest below it. */
     .hero { display: block; padding-top: calc(var(--window) + 2.5svh); }
-    h1 { position: absolute; z-index: 3; top: clamp(5rem, 11svh, 7.5rem); }
+    h1 { position: absolute; z-index: 3; inset-inline: var(--gutter); top: clamp(5rem, 11svh, 7.5rem); }
     /* Small enough that the button is still on the first screen. */
     .me { width: 17svh; margin-bottom: 0.8rem; }
     .intro { max-width: none; z-index: 0; }
