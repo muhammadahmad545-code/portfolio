@@ -1,6 +1,5 @@
 ---
 import Go from '../components/Go.astro';
-import LightSwitch from '../components/LightSwitch.astro';
 import Menu from '../components/Menu.astro';
 import Page from '../layouts/Page.astro';
 import Showcase from '../components/Showcase.astro';
@@ -9,20 +8,17 @@ const email = 'ahmadshafaqat545@gmail.com';
 const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
 ---
 <Page
+  main
   title="Muhammad Ahmad, Full Stack Web and Mobile Engineer"
   description="Muhammad Ahmad builds websites and Android apps, from the screens to the server. Based in Lahore, Pakistan."
 >
-  <canvas id="stage" aria-hidden="true"></canvas>
-
-  <header class="top">
-    <a class="brand" href="#main" title="Back to the top"><img src="/logo.svg" alt="Muhammad Ahmad, back to the top" width="54" height="30" /></a>
-    <div class="tools"><Menu /><LightSwitch /></div>
-  </header>
+  <Menu slot="tools" />
 
   <main id="main">
     <section class="hero" data-scene="hero">
       <h1><span>Muhammad</span> <span>Ahmad</span></h1>
       <div class="intro">
+        <img class="me" src="/me/coffee.webp" alt="Drawing of Muhammad Ahmad with a cup of coffee" width="958" height="900" />
         <p class="role">Full Stack Web and Mobile Engineer</p>
         <p class="about">I build websites and Android apps, from the screens you touch to the server behind them.</p>
         <p class="actions">
@@ -30,6 +26,14 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           <Go to={github} name="GitHub" />
           <Go to={linkedin} name="LinkedIn" />
         </p>
+      </div>
+    </section>
+
+    <section id="about" class="step" data-scene="about" aria-labelledby="about-title">
+      <div class="text">
+        <h2 id="about-title">About me</h2>
+        <p>I live in Lahore and work as a software engineer. By day I help build a system for patient records.</p>
+        <p>In my own time I build websites and Android apps. I designed and built every project on this page myself.</p>
       </div>
     </section>
 
@@ -98,6 +102,8 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   /* The name is wide enough to fill the page and stands behind the ribbon. */
   h1 { font-weight: 800; font-stretch: 125%; font-size: calc((100vw - 2 * var(--gutter)) / 11.5); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; position: relative; z-index: 0; }
   .intro { position: relative; z-index: 2; max-width: 17.5rem; }
+  /* A sticker like the ones further down: a grey edge, and a soft shadow. */
+  .me { display: block; width: min(17.5rem, 32svh); height: auto; margin-bottom: 1.3rem; filter: drop-shadow(1px 2px 0 #c9c5d2) drop-shadow(0 12px 12px rgb(0 0 0 / 0.22)); }
   .intro .actions { width: max-content; max-width: calc(100vw - 2 * var(--gutter)); }
   .role { font-weight: 700; font-size: 1.35rem; line-height: 1.2; text-wrap: balance; }
   .about { color: var(--soft); margin-top: 0.6rem; }
@@ -116,8 +122,15 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   @media (max-aspect-ratio: 85/100) {
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 7.05); }
     h1 span { display: block; }
-    .hero { gap: max(58vw, 34svh); justify-content: flex-start; }
+    .hero { gap: max(53vw, 29svh); justify-content: flex-start; }
+    /* Small enough that the button is still on the first screen. */
+    .me { width: 17svh; margin-bottom: 0.8rem; }
     .intro { max-width: none; }
+  }
+
+  @media (max-aspect-ratio: 85/100) and (max-height: 700px) {
+    .hero { padding-top: 4.6rem; }
+    .me { width: 12svh; margin-bottom: 0.5rem; }
   }
 
   @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
@@ -125,12 +138,8 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 13.5); }
     #experience .text p { font-size: 0.86rem; margin-top: 0.3rem; }
     .about { display: none; }
+    .me { width: 31svh; margin-bottom: 0.6rem; }
     h3.small { font-size: 1.05rem; margin-top: 0.8rem; }
     dl { font-size: 0.9rem; gap: 0.3rem 1rem; margin-top: 0.7rem; }
   }
 </style>
-
-<script>
-  import { boot } from '../scene/boot';
-  boot();
-</script>

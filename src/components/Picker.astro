@@ -1,19 +1,16 @@
 ---
 import type { Choice } from '../projects';
+import Choices from './Choices.astro';
 import Links from './Links.astro';
 interface Props { scene: string; label: string; items: Choice[] }
 const { scene, label, items } = Astro.props;
 ---
 <div class="picker">
-  <fieldset>
-    <legend>{label}</legend>
-    {items.map((p, i) => (
-      <label>
-        <input type="radio" name={`pick-${scene}`} value={p.id} data-pick={scene} data-laptop={p.laptop} data-phones={p.phones.join(' ')} checked={i === 0} />
-        <span>{p.name}</span>
-      </label>
-    ))}
-  </fieldset>
+  <Choices
+    name={`pick-${scene}`}
+    label={label}
+    items={items.map((p) => ({ value: p.id, name: p.name, data: { 'data-pick': scene, 'data-laptop': p.laptop, 'data-phones': p.phones.join(' ') } }))}
+  />
   <div class="cards">
     {items.map((p, i) => (
       <article data-card={p.id} class:list={{ on: i === 0 }}>
@@ -27,14 +24,7 @@ const { scene, label, items } = Astro.props;
 </div>
 
 <style>
-  fieldset { border: 0; margin: 1.2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  label { position: relative; cursor: pointer; }
-  input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-  span { display: block; padding: 0.55rem 0.9rem; border-radius: 10px; font-weight: 600; background: var(--panel); transition: background-color 0.2s, color 0.2s; }
-  label:hover span { box-shadow: inset 0 0 0 2px var(--line); }
-  input:checked + span { background: var(--button); color: var(--on-button); }
-  input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 3px; }
+  .picker > :global(.choices) { margin-top: 1.2rem; }
   /* All cards share one place, so nothing jumps when another project is chosen. */
   .cards { display: grid; margin-top: 1.4rem; }
   article { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.35s ease; }
@@ -42,13 +32,14 @@ const { scene, label, items } = Astro.props;
   h4 { margin: 0; font-size: 1.3rem; font-weight: 700; }
   h4 + p { margin-top: 0.4rem !important; }
   @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
-    fieldset { margin-top: 0.7rem; }
-    span { padding: 0.35rem 0.6rem; font-size: 0.9rem; }
+    .picker > :global(.choices) { margin-top: 0.7rem; }
+    .picker :global(.choices span) { padding: 0.35rem 0.6rem; font-size: 0.9rem; }
     .cards { margin-top: 0.4rem; }
   }
 </style>
 
 <script>
+  import { forget, recall } from '../memory';
   for (const picker of document.querySelectorAll('.picker')) {
     const show = () => {
       const id = picker.querySelector<HTMLInputElement>('input:checked')?.value;
@@ -56,10 +47,10 @@ const { scene, label, items } = Astro.props;
     };
     picker.addEventListener('change', show);
     // Coming back from the page of a project, that project is chosen. A browser may also bring back an earlier choice.
-    const last = picker.querySelector<HTMLInputElement>(`input[value="${CSS.escape(sessionStorage.getItem('project') ?? '')}"]`);
+    const last = picker.querySelector<HTMLInputElement>(`input[value="${CSS.escape(recall('project'))}"]`);
     if (last) {
       last.checked = true;
-      sessionStorage.removeItem('project');
+      forget('project');
     }
     show();
   }

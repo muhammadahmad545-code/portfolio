@@ -1,10 +1,8 @@
+---
+import Choices from '../Choices.astro';
+---
 <div class="board scan">
-  <fieldset>
-    <legend>Choose a paper</legend>
-    <label><input type="radio" name="paper" value="receipt" checked /><span>Receipt</span></label>
-    <label><input type="radio" name="paper" value="bill" /><span>Electricity bill</span></label>
-    <label><input type="radio" name="paper" value="card" /><span>Driving licence</span></label>
-  </fieldset>
+  <Choices name="paper" label="Choose a paper" items={[{ value: 'receipt', name: 'Receipt' }, { value: 'bill', name: 'Electricity bill' }, { value: 'card', name: 'Driving licence' }]} />
   <div class="two">
     <div class="paper"><textarea spellcheck="false" aria-label="The text on the paper" rows="14"></textarea></div>
     <div class="found">
@@ -38,40 +36,39 @@
 </style>
 
 <script>
+  import { $, say, chosen, make } from '../../demos/board';
   import { analyze, TYPE_LABELS, type DateKind } from '../../demos/scanly';
-  const board = document.querySelector<HTMLElement>('.scan');
-  if (board) {
-    const papers: Record<string, string> = {
-      receipt: 'CITY HOME CENTRE\nMain Market, Lahore\n\nDate of purchase 12/12/2026\n\nWashing machine      68,500\nDelivery              1,500\n\nSubtotal             70,000\nDiscount              2,000\nGrand total      Rs 68,000\n\nCash, thank you\nWarranty 2 years',
-      bill: 'NORTHSIDE ELECTRIC\nElectricity bill\n\nMeter reading   40,214\nUnits used       214 kWh\n\nBill date    {billed}\nDue date     {due}\n\nTax              Rs 910\nAmount payable Rs 6,480\n\nAfter the due date\nyou pay       Rs 6,930',
-      card: 'DRIVING LICENCE\n\nName\nSAMPLE HOLDER\n\nLicence no.  LH-00-0000\nDate of birth 14/08/1998\n\nIssued on  07/02/2022\nValid until 07/02/2027',
-    };
-    const names: Record<DateKind, string> = { expiry: 'Valid until', due: 'Pay by', warranty: 'Warranty until', issued: 'Date on it', other: 'A date' };
-    // The bill is always a few days old, so its date to pay is still ahead.
-    const bill = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('Sept', 'Sep');
-    const text = board.querySelector('textarea')!;
-    const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-    const read = () => {
-      const { type, title, amount, dates } = analyze(text.value);
-      board.querySelector('.kind')!.textContent = TYPE_LABELS[type];
-      board.querySelector('h3')!.textContent = title;
-      board.querySelector('.sum')!.textContent = amount ? `${amount.currency ? `${amount.currency} ` : ''}${amount.value.toLocaleString('en-US')}` : '';
-      board.querySelector('ul')!.replaceChildren(...dates.map((d) => {
-        const li = document.createElement('li');
-        li.append(names[d.kind], Object.assign(document.createElement('b'), { textContent: day(d.iso) }));
-        if (d.kind === 'warranty') li.append(Object.assign(document.createElement('small'), { textContent: `Worked out from “${d.context.replace(/\s+/g, ' ')}”` }));
-        return li;
-      }));
-      const remind = dates.find((d) => d.kind === 'due' || d.kind === 'expiry' || d.kind === 'warranty');
-      const birth = /date of birth/i.test(text.value) ? 'It leaves out the date of birth. ' : '';
-      board.querySelector('.tell')!.textContent = `${birth}${remind ? (remind.iso < new Date().toISOString().slice(0, 10) ? `${day(remind.iso)} is over, so there is no reminder.` : `Scanly can remind you before ${day(remind.iso)}.`) : 'There is no date to remember on this paper.'}`;
-    };
-    const lay = () => {
-      text.value = papers[board.querySelector<HTMLInputElement>('[name=paper]:checked')!.value]!.replace('{billed}', bill(-4)).replace('{due}', bill(10));
-      read();
-    };
-    text.addEventListener('input', read);
-    board.querySelector('fieldset')!.addEventListener('change', lay);
-    lay();
-  }
+
+  const papers: Record<string, string> = {
+    receipt: 'CITY HOME CENTRE\nMain Market, Lahore\n\nDate of purchase 12/12/2026\n\nWashing machine      68,500\nDelivery              1,500\n\nSubtotal             70,000\nDiscount              2,000\nGrand total      Rs 68,000\n\nCash, thank you\nWarranty 2 years',
+    bill: 'NORTHSIDE ELECTRIC\nElectricity bill\n\nMeter reading   40,214\nUnits used       214 kWh\n\nBill date    {billed}\nDue date     {due}\n\nTax              Rs 910\nAmount payable Rs 6,480\n\nAfter the due date\nyou pay       Rs 6,930',
+    card: 'DRIVING LICENCE\n\nName\nSAMPLE HOLDER\n\nLicence no.  LH-00-0000\nDate of birth 14/08/1998\n\nIssued on  07/02/2022\nValid until 07/02/2027',
+  };
+  const names: Record<DateKind, string> = { expiry: 'Valid until', due: 'Pay by', warranty: 'Warranty until', issued: 'Date on it', other: 'A date' };
+  // The bill is always a few days old, so its date to pay is still ahead.
+  const bill = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('Sept', 'Sep');
+  const text = $('textarea');
+  const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const read = () => {
+    const { type, title, amount, dates } = analyze(text.value);
+    $('.kind').textContent = TYPE_LABELS[type];
+    $('h3').textContent = title;
+    $('.sum').textContent = amount ? `${amount.currency ? `${amount.currency} ` : ''}${amount.value.toLocaleString('en-US')}` : '';
+    $('ul').replaceChildren(...dates.map((d) => {
+      const li = make('li');
+      li.append(names[d.kind], make('b', { textContent: day(d.iso) }));
+      if (d.kind === 'warranty') li.append(make('small', { textContent: `Worked out from “${d.context.replace(/\s+/g, ' ')}”` }));
+      return li;
+    }));
+    const remind = dates.find((d) => d.kind === 'due' || d.kind === 'expiry' || d.kind === 'warranty');
+    const birth = /date of birth/i.test(text.value) ? 'It leaves out the date of birth. ' : '';
+    say(`${birth}${remind ? (remind.iso < new Date().toISOString().slice(0, 10) ? `${day(remind.iso)} is over, so there is no reminder.` : `Scanly can remind you before ${day(remind.iso)}.`) : 'There is no date to remember on this paper.'}`);
+  };
+  const lay = () => {
+    text.value = papers[chosen('paper')]!.replace('{billed}', bill(-4)).replace('{due}', bill(10));
+    read();
+  };
+  text.addEventListener('input', read);
+  $('fieldset').addEventListener('change', lay);
+  lay();
 </script>

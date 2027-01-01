@@ -40,7 +40,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 /* Text grows with very large monitors and never gets smaller than the visitor's own setting. */
-html { font-size: max(100%, min(0.98vw, 1.75vh)); background: var(--bg); transition: background-color 0.7s ease; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { font-size: max(100%, min(0.98vw, 1.75vh)); background: var(--bg); transition: background-color 0.7s ease; -webkit-text-size-adjust: 100%; }
+/* A link from another page jumps straight to its part. After that, the page glides. */
+html.arrived { scroll-behavior: smooth; }
 body { margin: 0; color: var(--ink); font: 400 1.0625rem/1.55 'Archivo', system-ui, sans-serif; transition: color 0.4s ease; overflow-x: clip; }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
@@ -48,11 +50,14 @@ a { color: inherit; text-underline-offset: 0.25em; text-decoration-thickness: 1p
 .skip { position: fixed; left: 1rem; top: -5rem; z-index: 20; background: var(--button); color: var(--on-button); padding: 0.7rem 1rem; border-radius: 8px; }
 .skip:focus { top: 1rem; }
 
+/* For screen readers only. */
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* One page fades into the next. */
 @view-transition { navigation: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
-  html { scroll-behavior: auto; }
+  html.arrived { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

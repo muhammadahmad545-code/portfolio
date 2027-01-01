@@ -1,6 +1,6 @@
 # Portfolio
 
-The website of Muhammad Ahmad, Full Stack Web and Mobile Engineer. It is still being built.
+The website of Muhammad Ahmad, Full Stack Web and Mobile Engineer.
 
 ![Realtime Chat on a laptop and a phone](shots/chat.webp)
 
@@ -18,7 +18,9 @@ npm install
 npm run dev
 ```
 
-`npm run shots` makes the product pictures in `shots/` again. `npm run shots -- relay` makes only one. It uses Google Chrome.
+`npm run shots -- relay` makes the product picture of one project in `shots/`, and `npm run shots` makes all of them. It uses Google Chrome. Only pictures that are in use belong in the repository.
+
+`npm run check` looks for mistakes in the code, and `npm test` runs the tests. GitHub runs both after every push.
 
 ## Add a project
 
@@ -27,6 +29,18 @@ npm run dev
 3. Write its page in `src/stories.ts`, and add a part to try in `src/components/demos`.
 
 The pages and the 3D devices take it from there. `npm test` checks the order, the parts of each page and that every screen exists.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `src/pages` | The main page, the page of a project, and the page for a wrong address |
+| `src/layouts` | What every page has: the 3D picture, the header and the colours |
+| `src/components` | Parts that several pages use, and the parts to try in `demos` |
+| `src/scene` | The 3D picture: the strip, the devices, the light and the place of everything |
+| `src/demos` | The rules behind the parts to try |
+| `public/screens`, `public/me` | Real screens of the projects, and the drawings of me |
+| `e2e` | The tests |
 
 ## Project pages
 

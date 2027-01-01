@@ -1,14 +1,13 @@
+---
+import Choices from '../Choices.astro';
+---
 <div class="board plates">
   <div class="choose">
     <p class="kg"><output for="weight">100</output> kg</p>
     <div>
       <label class="hide" for="weight">Weight on the bar in kilograms</label>
       <input id="weight" type="range" min="20" max="260" step="2.5" value="100" />
-      <fieldset>
-        <legend>Bar</legend>
-        <label><input type="radio" name="bar" value="20" checked /><span>20 kg bar</span></label>
-        <label><input type="radio" name="bar" value="15" /><span>15 kg bar</span></label>
-      </fieldset>
+      <Choices name="bar" label="Bar" items={[20, 15].map((kg) => ({ value: kg, name: `${kg} kg bar` }))} />
     </div>
   </div>
   <svg id="bar" viewBox="140 8 720 220" aria-hidden="true">
@@ -35,56 +34,55 @@
 </style>
 
 <script>
+  import { board, $, say, chosen, paint } from '../../demos/board';
   import { PLATES, platesPerSide } from '../../demos/rules';
-  const board = document.querySelector<HTMLElement>('.plates');
-  if (board) {
-    const slider = board.querySelector<HTMLInputElement>('#weight')!;
-    const discs = board.querySelector('#discs')!;
-    const on = new Map<string, SVGGElement>();
 
-    const draw = () => {
-      const bar = Number(board.querySelector<HTMLInputElement>('[name=bar]:checked')!.value);
-      // Every step stays possible with the lighter bar too.
-      slider.min = String(bar);
-      const total = Number(slider.value);
-      const side = platesPerSide(total, bar);
-      board.querySelector('output')!.textContent = String(total);
-      slider.style.setProperty('--fill', `${((total - bar) / (260 - bar)) * 100}%`);
-      board.querySelector('.tell')!.textContent = side.length ? `On each side: ${side.join(' + ')} kg.` : 'Only the bar.';
+  const slider = $<HTMLInputElement>('#weight');
+  const discs = $('#discs');
+  const on = new Map<string, SVGGElement>();
 
-      const used = new Set<string>();
-      const count = new Map<number, number>();
-      let at = 0;
-      for (const kg of side) {
-        const p = PLATES.find((x) => x.kg === kg)!;
-        const n = (count.get(kg) ?? 0) + 1;
-        count.set(kg, n);
-        for (const dir of [-1, 1]) {
-          const key = `${dir} ${kg} ${n}`;
-          used.add(key);
-          let g = on.get(key);
-          if (!g) {
-            g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            g.style.setProperty('--from', `${dir * 140}px`);
-            g.setAttribute('class', 'disc');
-            g.innerHTML = `<rect width="${p.w}" height="${p.h}" y="${118 - p.h / 2}" rx="4" fill="${p.face}" stroke="${p.edge}"/><rect x="${dir > 0 ? p.w - 4 : 0}" width="4" height="${p.h}" y="${118 - p.h / 2}" rx="2" fill="${p.edge}"/>${p.ink ? `<text x="${p.w / 2}" y="44" text-anchor="middle" fill="${p.ink}">${kg}</text>` : ''}`;
-            const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            holder.append(g);
-            discs.append(holder);
-            on.set(key, g);
-          }
-          const x = 500 + dir * (214 + at) - (dir < 0 ? p.w : 0);
-          g.parentElement!.setAttribute('transform', `translate(${x} 0)`);
+  const draw = () => {
+    const bar = Number(chosen('bar'));
+    // Every step stays possible with the lighter bar too.
+    slider.min = String(bar);
+    const total = Number(slider.value);
+    const side = platesPerSide(total, bar);
+    $('output').textContent = String(total);
+    paint(slider);
+    say(side.length ? `On each side: ${side.join(' + ')} kg.` : 'Only the bar.');
+
+    const used = new Set<string>();
+    const count = new Map<number, number>();
+    let at = 0;
+    for (const kg of side) {
+      const p = PLATES.find((x) => x.kg === kg)!;
+      const n = (count.get(kg) ?? 0) + 1;
+      count.set(kg, n);
+      for (const dir of [-1, 1]) {
+        const key = `${dir} ${kg} ${n}`;
+        used.add(key);
+        let g = on.get(key);
+        if (!g) {
+          g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.style.setProperty('--from', `${dir * 140}px`);
+          g.setAttribute('class', 'disc');
+          g.innerHTML = `<rect width="${p.w}" height="${p.h}" y="${118 - p.h / 2}" rx="4" fill="${p.face}" stroke="${p.edge}"/><rect x="${dir > 0 ? p.w - 4 : 0}" width="4" height="${p.h}" y="${118 - p.h / 2}" rx="2" fill="${p.edge}"/>${p.ink ? `<text x="${p.w / 2}" y="44" text-anchor="middle" fill="${p.ink}">${kg}</text>` : ''}`;
+          const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          holder.append(g);
+          discs.append(holder);
+          on.set(key, g);
         }
-        at += p.w + 2;
+        const x = 500 + dir * (214 + at) - (dir < 0 ? p.w : 0);
+        g.parentElement!.setAttribute('transform', `translate(${x} 0)`);
       }
-      for (const [key, g] of on) {
-        if (used.has(key)) continue;
-        g.parentElement!.remove();
-        on.delete(key);
-      }
-    };
-    board.addEventListener('input', draw);
-    draw();
-  }
+      at += p.w + 2;
+    }
+    for (const [key, g] of on) {
+      if (used.has(key)) continue;
+      g.parentElement!.remove();
+      on.delete(key);
+    }
+  };
+  board.addEventListener('input', draw);
+  draw();
 </script>

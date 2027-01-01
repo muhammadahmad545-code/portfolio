@@ -1,5 +1,5 @@
 import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Shape, Vector3 } from 'three';
-import { Laptop, loadScreen, Phone } from './devices';
+import { Laptop, loadScreen, Phone, Sticker } from './devices';
 import { LOOSE, poses, type Area, type DevicePose, type Pose, type Screens } from './poses';
 import { Ribbon, type RibbonShape } from './ribbon';
 import { Studio, type Light } from './studio';
@@ -39,6 +39,21 @@ function fit(pose: Pose, area: Area, w: number, h: number, fov: number): View {
   };
 }
 
+/** How large a sticker must be in this view to be `px` pixels high on the page,
+ * and how many pixels its middle is then above the middle of the view. */
+function stickerSize(pose: Pose, view: View, px: number, h: number, fov: number): { size: number; middle: number } {
+  const ahead = new Vector3(...pose.look).sub(view.eye).normalize();
+  const up = new Vector3().crossVectors(new Vector3().crossVectors(ahead, new Vector3(0, 1, 0)).normalize(), ahead);
+  const unit = h / (2 * Math.tan(MathUtils.degToRad(fov / 2)));
+  const y = (lift: number) => {
+    const p = new Vector3(...pose.sticker!.at).setY(pose.sticker!.at[1] + lift).sub(view.eye);
+    return (p.dot(up) / p.dot(ahead)) * unit;
+  };
+  let size = 1;
+  for (let i = 0; i < 5; i++) size *= px / (y(size) - y(0));
+  return { size, middle: (y(size) + y(0)) / 2 };
+}
+
 export interface StageOptions {
   canvas: HTMLCanvasElement;
   /** Names of the pictures in the order of the page. */
@@ -60,9 +75,11 @@ export class Stage {
   private readonly bar: Mesh;
   private readonly laptop = new Laptop();
   private readonly phones = [new Phone('#2c2b31'), new Phone('#8d86a0'), new Phone('#c9a58a')];
+  private readonly stickers = new Map<string, Sticker>();
   private readonly set = new Group();
   private list: Pose[] = [];
   private views: View[] = [];
+  private sizes: number[] = [];
   private at = 0;
   private goal = 0;
   private open = 1;
@@ -82,8 +99,9 @@ export class Stage {
   private readonly eye = new Vector3();
   /** More screens to get ready once nothing else happens. */
   readonly later: string[][] = [];
-  /** Time of each drawn frame in milliseconds, for measuring. */
-  readonly times: number[] = [];
+  /** The usual time between two frames in milliseconds, and how much less finely is drawn because of it. */
+  private slow = 16;
+  private coarser = 0;
 
   constructor(private readonly options: StageOptions) {
     this.studio = new Studio(options.canvas);
@@ -143,7 +161,18 @@ export class Stage {
   private async load(i: number): Promise<void> {
     if (!this.list[i] || this.loaded.has(i)) return;
     this.loaded.add(i);
-    await this.fetch(this.screensOf(i));
+    const name = this.list[i]!.sticker?.name;
+    await Promise.all([this.fetch(this.screensOf(i)), name && this.sticker(name)]);
+  }
+
+  private async sticker(name: string): Promise<void> {
+    const tex = await loadScreen(`/me/${name}.webp`, this.studio.renderer.capabilities.getMaxAnisotropy());
+    this.studio.renderer.initTexture(tex);
+    const one = new Sticker();
+    one.show(tex);
+    this.set.add(one);
+    this.stickers.set(name, one);
+    this.wake();
   }
 
   private async fetch(names: string[]): Promise<void> {
@@ -179,20 +208,42 @@ export class Stage {
     this.wake();
   }
 
-  /** `areas` holds the free space of the page for each pose. */
-  resize(areas: Area[], tall: boolean): void {
+  /** `areas` holds the free space of the page for each pose, `sticker` the height of every sticker in pixels. */
+  resize(areas: Area[], tall: boolean, sticker = 0): void {
     const w = this.options.canvas.clientWidth;
     const h = this.options.canvas.clientHeight;
     if (!w || !h) return;
     const { renderer, camera } = this.studio;
-    const limit = w < 800 ? 2 : 1.75;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, limit));
+    renderer.setPixelRatio(this.detail());
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const all = poses(tall);
     this.list = this.options.scenes.map((name) => ({ ...all[name]!, screens: this.options.screens[name] ?? all[name]!.screens }));
     this.views = this.list.map((pose, i) => fit(pose, areas[i]!, w, h, camera.fov));
+    this.sizes = this.list.map((pose, i) => {
+      if (!pose.sticker) return 0;
+      const view = this.views[i]!;
+      const { size, middle } = stickerSize(pose, view, sticker * (pose.sticker.size ?? 1), h, camera.fov);
+      const beside = areas[i]!.middle;
+      if (pose.sticker.level && beside !== undefined) view.shift[1] = 0.5 - (beside + middle) / h;
+      return size;
+    });
     this.wake();
+  }
+
+  /** Pixels drawn for each pixel of the page: as fine as the monitor, and a little finer on a simple one. */
+  private detail(): number {
+    return Math.max(1, MathUtils.clamp(devicePixelRatio, 1.5, 2) - this.coarser);
+  }
+
+  /** Draws less finely on a device that cannot keep up. */
+  private watch(ms: number): void {
+    // One long pause is only something loading. Many slow frames in a row are a slow device.
+    this.slow = mix(this.slow, Math.min(50, ms), 0.04);
+    if (this.slow < 26 || this.detail() === 1) return;
+    this.coarser += 0.25;
+    this.slow = 16;
+    this.studio.renderer.setPixelRatio(this.detail());
   }
 
   /** Where the page is: 0 is the first pose, 1 the second, and so on. */
@@ -223,7 +274,7 @@ export class Stage {
 
   private readonly tick = (now: number): void => {
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
-    if (this.last && this.times.length < 4000) this.times.push(now - this.last);
+    if (this.last && this.ready) this.watch(now - this.last);
     this.last = now;
 
     const p = this.pointer;
@@ -287,10 +338,27 @@ export class Stage {
     const va = this.views[from]!;
     const vb = this.views[to]!;
     this.eye.lerpVectors(va.eye, vb.eye, t);
-    this.eye.x += this.pointer.x * 0.05 * this.eye.z;
+    const sway = this.pointer.x * 0.05 * this.eye.z;
+    this.eye.x += sway;
     this.eye.y = Math.max(0.6, this.eye.y - this.pointer.y * 0.028 * this.eye.z);
     camera.position.copy(this.eye);
     camera.lookAt(mix(a.look[0], b.look[0], t), mix(a.look[1], b.look[1], t), mix(a.look[2], b.look[2], t));
+
+    // One picture's sticker folds down, then the next one stands up.
+    for (const [name, one] of this.stickers) {
+      const mine = a.sticker?.name === name ? a : b.sticker?.name === name ? b : undefined;
+      const s = mine?.sticker;
+      if (!mine || !s || (mine !== a && raw === 0)) {
+        one.visible = false;
+        continue;
+      }
+      one.position.set(...s.at);
+      const { eye } = mine === a ? va : vb;
+      one.rotation.y = s.turn ?? Math.atan2(eye.x + sway - mine.look[0], eye.z - mine.look[2]);
+      one.scale.setScalar(this.sizes[mine === a ? from : to]!);
+      one.stand(ease(MathUtils.clamp(mine === a ? 1 - raw * 4 : raw * 3 - 2, 0, 1)));
+    }
+
     const w = this.options.canvas.clientWidth;
     const h = this.options.canvas.clientHeight;
     camera.setViewOffset(w, h, -mix(va.shift[0], vb.shift[0], t) * w, mix(va.shift[1], vb.shift[1], t) * h, w, h);

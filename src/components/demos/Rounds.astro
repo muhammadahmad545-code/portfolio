@@ -1,11 +1,17 @@
+---
+import Choices from '../Choices.astro';
+---
 <div class="board rounds">
-  <fieldset>
-    <legend>Which task</legend>
-    <label><input type="radio" name="task" value="monthly" checked /><span>Pay the rent, monthly</span></label>
-    <label><input type="radio" name="task" value="weekly" /><span>Water the plants, weekly</span></label>
-    <label><input type="radio" name="task" value="weekdays" /><span>Send the report, Monday to Friday</span></label>
-    <label><input type="radio" name="task" value="daily" /><span>Walk 30 minutes, daily</span></label>
-  </fieldset>
+  <Choices
+    name="task"
+    label="Which task"
+    items={[
+      { value: 'monthly', name: 'Pay the rent, monthly' },
+      { value: 'weekly', name: 'Water the plants, weekly' },
+      { value: 'weekdays', name: 'Send the report, Monday to Friday' },
+      { value: 'daily', name: 'Walk 30 minutes, daily' },
+    ]}
+  />
   <div class="when">
     <div class="names" aria-hidden="true">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span>{d}</span>)}</div>
     <div class="days" role="group" aria-label="The day you finish it. Arrow keys move by a day or a week."></div>
@@ -39,68 +45,67 @@
 </style>
 
 <script>
+  import { $, say, chosen, make } from '../../demos/board';
   import { addDays, nextRound, type Repeat } from '../../demos/rules';
-  const board = document.querySelector<HTMLElement>('.rounds');
-  if (board) {
-    const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
-    const first = at('2026-12-28');
-    // The first and the last day belong to whole weeks.
-    const all = Array.from({ length: 14 * 7 }, (_, i) => addDays(first, i));
-    const tasks: Record<Repeat, [due: string, finished: string]> = {
-      monthly: ['2027-01-31', '2027-03-03'],
-      weekly: ['2027-01-13', '2027-02-05'],
-      weekdays: ['2027-01-15', '2027-01-23'],
-      daily: ['2027-01-11', '2027-01-18'],
-    };
-    const day = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-    const short = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-    const box = board.querySelector('.days')!;
-    const cells = all.map((d) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = d.getUTCDate() === 1 ? short(d) : String(d.getUTCDate());
-      if (d.getUTCMonth() % 2) b.classList.add('even');
-      box.append(b);
-      return b;
-    });
-    const find = (d: Date) => Math.round((d.getTime() - first.getTime()) / 86_400_000);
-    let finished = 0;
 
-    const draw = () => {
-      const repeat = board.querySelector<HTMLInputElement>('[name=task]:checked')!.value as Repeat;
-      const due = at(tasks[repeat][0]);
-      const when = all[finished]!;
-      const { next, skipped } = nextRound(due, repeat, when);
-      const over = new Set(skipped.map(find));
-      cells.forEach((c, i) => {
-        const is = { due: i === find(due), done: i === finished, over: over.has(i), next: i === find(next) };
-        for (const [name, on] of Object.entries(is)) c.classList.toggle(name, on);
-        c.tabIndex = i === finished ? 0 : -1;
-        c.setAttribute('aria-pressed', String(i === finished));
-        c.setAttribute('aria-label', `${day(all[i]!)}${is.due ? ', due' : ''}${is.over ? ', skipped' : ''}${is.next ? ', next round' : ''}`);
-      });
-      const late = finished - find(due);
-      const start = late > 0 ? `Finished ${late} ${late === 1 ? 'day' : 'days'} late.` : late ? 'Finished early.' : 'Finished on time.';
-      const gone = skipped.length === 1 ? ` The round on ${short(skipped[0]!)} is over, so Plania skips it.` : skipped.length ? ` ${skipped.length} rounds are over, so Plania skips them.` : '';
-      board.querySelector('.tell')!.textContent = `${start}${gone} Next: ${day(next)}.`;
-    };
-    const choose = (i: number, focus = false) => {
-      if (i < 0 || i >= cells.length) return;
-      finished = i;
-      draw();
-      if (focus) cells[i]!.focus();
-    };
-    const start = () => choose(find(at(tasks[board.querySelector<HTMLInputElement>('[name=task]:checked')!.value as Repeat][1])));
+  const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
+  const first = at('2026-12-28');
+  // The first and the last day belong to whole weeks.
+  const all = Array.from({ length: 14 * 7 }, (_, i) => addDays(first, i));
+  const tasks: Record<Repeat, [due: string, finished: string]> = {
+    monthly: ['2027-01-31', '2027-03-03'],
+    weekly: ['2027-01-13', '2027-02-05'],
+    weekdays: ['2027-01-15', '2027-01-23'],
+    daily: ['2027-01-11', '2027-01-18'],
+  };
+  const day = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const short = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const box = $('.days');
+  const cells = all.map((d) => {
+    const b = make('button');
+    b.type = 'button';
+    b.textContent = d.getUTCDate() === 1 ? short(d) : String(d.getUTCDate());
+    if (d.getUTCMonth() % 2) b.classList.add('even');
+    box.append(b);
+    return b;
+  });
+  const find = (d: Date) => Math.round((d.getTime() - first.getTime()) / 86_400_000);
+  let finished = 0;
 
-    box.addEventListener('click', (e) => choose(cells.indexOf((e.target as Element).closest('button')!)));
-    box.addEventListener('keydown', (e) => {
-      const tall = matchMedia('(max-width: 48rem)').matches;
-      const step = { ArrowLeft: tall ? -1 : -7, ArrowRight: tall ? 1 : 7, ArrowUp: tall ? -7 : -1, ArrowDown: tall ? 7 : 1 }[(e as KeyboardEvent).key];
-      if (!step) return;
-      e.preventDefault();
-      choose(finished + step, true);
+  const draw = () => {
+    const repeat = chosen('task') as Repeat;
+    const due = at(tasks[repeat][0]);
+    const when = all[finished]!;
+    const { next, skipped } = nextRound(due, repeat, when);
+    const over = new Set(skipped.map(find));
+    cells.forEach((c, i) => {
+      const is = { due: i === find(due), done: i === finished, over: over.has(i), next: i === find(next) };
+      for (const [name, on] of Object.entries(is)) c.classList.toggle(name, on);
+      c.tabIndex = i === finished ? 0 : -1;
+      c.setAttribute('aria-pressed', String(i === finished));
+      c.setAttribute('aria-label', `${day(all[i]!)}${is.due ? ', due' : ''}${is.over ? ', skipped' : ''}${is.next ? ', next round' : ''}`);
     });
-    board.querySelector('fieldset')!.addEventListener('change', start);
-    start();
-  }
+    const late = finished - find(due);
+    const start = late > 0 ? `Finished ${late} ${late === 1 ? 'day' : 'days'} late.` : late ? 'Finished early.' : 'Finished on time.';
+    const gone = skipped.length === 1 ? ` The round on ${short(skipped[0]!)} is over, so Plania skips it.` : skipped.length ? ` ${skipped.length} rounds are over, so Plania skips them.` : '';
+    say(`${start}${gone} Next: ${day(next)}.`);
+  };
+  const choose = (i: number, focus = false) => {
+    if (i < 0 || i >= cells.length) return;
+    finished = i;
+    draw();
+    if (focus) cells[i]!.focus();
+  };
+  const start = () => choose(find(at(tasks[chosen('task') as Repeat][1])));
+
+  box.addEventListener('click', (e) => choose(cells.indexOf((e.target as Element).closest('button')!)));
+  box.addEventListener('keydown', (e) => {
+    const tall = matchMedia('(max-width: 48rem)').matches;
+    const step = { ArrowLeft: tall ? -1 : -7, ArrowRight: tall ? 1 : 7, ArrowUp: tall ? -7 : -1, ArrowDown: tall ? 7 : 1 }[(e as KeyboardEvent).key];
+    if (!step) return;
+    e.preventDefault();
+    choose(finished + step, true);
+  });
+  $('fieldset').addEventListener('change', start);
+  start();
 </script>

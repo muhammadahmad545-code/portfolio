@@ -4,17 +4,17 @@
     <button class="key" type="button" data-show>Show me</button>
   </div>
   <div class="scene">
-    <section class="chat" aria-label="Your phone">
+    <section class="screen chat" aria-label="Your phone">
       <h3>You</h3>
       <ol class="mine"></ol>
-      <form>
+      <form class="write">
         <label class="hide" for="words">Your message</label>
         <input id="words" maxlength="60" placeholder="Write a message" autocomplete="off" />
         <button class="key main" type="submit">Send</button>
       </form>
     </section>
     <div class="line" aria-hidden="true"><b>Server</b><span></span></div>
-    <section class="chat" aria-label="Sara’s phone">
+    <section class="screen chat" aria-label="Sara’s phone">
       <h3>Sara</h3>
       <ol class="hers"></ol>
     </section>
@@ -24,17 +24,13 @@
 
 <style>
   .scene { display: grid; grid-template-columns: minmax(0, 1fr) clamp(9rem, 20vw, 16rem) minmax(0, 1fr); margin-top: 1.8rem; }
-  .chat { background: #eef7f4; color: #0f2a28; border-radius: 18px; padding: 1rem 1.1rem 1.1rem; display: flex; flex-direction: column; height: 25rem; }
-  h3 { font-size: 1.15rem; letter-spacing: 0; padding-bottom: 0.7rem; border-bottom: 1px solid rgb(15 42 40 / 0.14); }
+  .chat { background: #eef7f4; color: #0f2a28; display: flex; flex-direction: column; height: 25rem; }
   ol { list-style: none; margin: 0; padding: 0.8rem 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
   ol :global(li) { padding: 0.5rem 0.8rem; border-radius: 14px 14px 14px 4px; background: #fff; max-width: 88%; align-self: flex-start; overflow-wrap: anywhere; animation: come 0.3s ease backwards; }
   ol :global(li:first-child) { margin-top: auto; }
   .mine :global(li) { align-self: flex-end; background: #0f5e59; color: #fff; border-radius: 14px 14px 4px 14px; }
   .mine :global(li.waits) { background: #5b706e; }
   ol :global(small) { display: block; font-size: 0.8rem; opacity: 0.85; }
-  @keyframes come { from { opacity: 0; transform: translateY(8px); } }
-  form { display: flex; gap: 0.5rem; }
-  input { flex: 1; min-width: 0; font: inherit; color: inherit; background: #fff; border: 1px solid rgb(15 42 40 / 0.35); border-radius: 10px; padding: 0.7rem 0.8rem; }
   input::placeholder { color: #4c6462; }
   form .key { background: #0f5e59; color: #fff; }
   .line { position: relative; align-self: center; height: 3rem; }
@@ -55,115 +51,112 @@
 </style>
 
 <script>
-  const board = document.querySelector<HTMLElement>('.messages');
-  if (board) {
-    interface Item { id: number; text: string; el: HTMLLIElement }
-    const $ = <T extends Element>(q: string) => board.querySelector<T>(q)!;
-    const line = $<HTMLElement>('.line');
-    const cut = $<HTMLButtonElement>('[data-cut]');
-    const demo = $<HTMLButtonElement>('[data-show]');
-    const field = $<HTMLInputElement>('#words');
-    const say = (t: string) => { $('.tell').textContent = t; };
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    /** What the server has, by the number the app gave each message. */
-    const server = new Set<number>();
-    const queue: Item[] = [];
-    let online = true;
-    let busy = false;
-    let last = 0;
+  import { board, $, say, make } from '../../demos/board';
 
-    const mark = (item: Item, words: string, waits: boolean) => {
-      item.el.querySelector('small')!.textContent = words;
-      item.el.classList.toggle('waits', waits);
-    };
-    const add = (list: string, text: string, note?: string) => {
-      const li = document.createElement('li');
-      li.append(text);
-      if (note !== undefined) li.append(Object.assign(document.createElement('small'), { textContent: note }));
-      $(list).append(li);
-      $(list).scrollTop = $(list).scrollHeight;
-      return li;
-    };
-    /** Something travels along the line. It is lost when the connection breaks before it arrives. */
-    const travel = async (from: number, to: number, kind = '') => {
-      const dot = document.createElement('i');
-      dot.className = kind;
-      line.append(dot);
-      const down = line.clientHeight > line.clientWidth;
-      const place = (p: number) => ({ transform: down ? `translateY(${p * (line.clientHeight - 18)}px)` : `translateX(${p * (line.clientWidth - 18)}px)` });
-      const move = dot.animate([place(from), place(to)], { duration: 520, fill: 'forwards', easing: 'ease-in-out' });
-      let there = true;
-      const watch = setInterval(() => { if (!online && from < 0.5 === to <= 0.5 && Math.max(from, to) <= 0.5) { there = false; move.cancel(); } }, 20);
-      await move.finished.catch(() => {});
-      clearInterval(watch);
-      dot.remove();
-      return there;
-    };
+  interface Item { id: number; text: string; el: HTMLLIElement }
+  const line = $<HTMLElement>('.line');
+  const cut = $<HTMLButtonElement>('[data-cut]');
+  const demo = $<HTMLButtonElement>('[data-show]');
+  const field = $<HTMLInputElement>('#words');
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** What the server has, by the number the app gave each message. */
+  const server = new Set<number>();
+  const queue: Item[] = [];
+  let online = true;
+  let busy = false;
+  let last = 0;
 
-    const send = async () => {
-      if (busy) return;
-      busy = true;
-      while (queue.length && online) {
-        const item = queue[0]!;
-        mark(item, `Number ${item.id}, on its way`, false);
-        if (await travel(0, 0.5)) {
-          if (server.has(item.id)) say(`The server already has number ${item.id}. It keeps one and only answers.`);
-          else {
-            server.add(item.id);
-            void travel(0.5, 1).then(() => add('.hers', item.text));
-          }
-          if (await travel(0.5, 0, 'answer')) {
-            mark(item, `Number ${item.id}, sent`, false);
-            queue.shift();
-            continue;
-          }
+  const mark = (item: Item, words: string, waits: boolean) => {
+    item.el.querySelector('small')!.textContent = words;
+    item.el.classList.toggle('waits', waits);
+  };
+  const add = (list: string, text: string, note?: string) => {
+    const li = make('li');
+    li.append(text);
+    if (note !== undefined) li.append(make('small', { textContent: note }));
+    $(list).append(li);
+    $(list).scrollTop = $(list).scrollHeight;
+    return li;
+  };
+  /** Something travels along the line. It is lost when the connection breaks before it arrives. */
+  const travel = async (from: number, to: number, kind = '') => {
+    const dot = make('i');
+    dot.className = kind;
+    line.append(dot);
+    const down = line.clientHeight > line.clientWidth;
+    const place = (p: number) => ({ transform: down ? `translateY(${p * (line.clientHeight - 18)}px)` : `translateX(${p * (line.clientWidth - 18)}px)` });
+    const move = dot.animate([place(from), place(to)], { duration: 520, fill: 'forwards', easing: 'ease-in-out' });
+    let there = true;
+    const watch = setInterval(() => { if (!online && from < 0.5 === to <= 0.5 && Math.max(from, to) <= 0.5) { there = false; move.cancel(); } }, 20);
+    await move.finished.catch(() => {});
+    clearInterval(watch);
+    dot.remove();
+    return there;
+  };
+
+  const send = async () => {
+    if (busy) return;
+    busy = true;
+    while (queue.length && online) {
+      const item = queue[0]!;
+      mark(item, `Number ${item.id}, on its way`, false);
+      if (await travel(0, 0.5)) {
+        if (server.has(item.id)) say(`The server already has number ${item.id}. It keeps one and only answers.`);
+        else {
+          server.add(item.id);
+          void travel(0.5, 1).then(() => add('.hers', item.text));
         }
-        mark(item, `Number ${item.id}, waiting`, true);
+        if (await travel(0.5, 0, 'answer')) {
+          mark(item, `Number ${item.id}, sent`, false);
+          queue.shift();
+          continue;
+        }
       }
-      busy = false;
-      if (online && !queue.length) say('Everything has arrived, in order and only once.');
-    };
-    const write = (text: string) => {
-      const id = ++last;
-      const el = add('.mine', text, online ? `Number ${id}` : `Number ${id}, waiting`);
-      el.classList.toggle('waits', !online);
-      queue.push({ id, text, el });
-      if (!online) say(queue.length === 1 ? 'No connection. The message waits in the open page.' : `No connection. ${queue.length} messages wait in the open page, in order.`);
-      void send();
-    };
-    const connect = (on: boolean) => {
-      online = on;
-      board.classList.toggle('cut', !on);
-      cut.textContent = on ? 'Cut the connection' : 'Connect again';
-      say(on ? (queue.length ? 'Connected again. The waiting messages go out one after the other.' : 'You are connected.') : queue.length ? 'The connection broke before the answer came back. Did the message arrive? Your phone cannot know.' : 'No connection. Write something anyway.');
-      if (on) void send();
-    };
+      mark(item, `Number ${item.id}, waiting`, true);
+    }
+    busy = false;
+    if (online && !queue.length) say('Everything has arrived, in order and only once.');
+  };
+  const write = (text: string) => {
+    const id = ++last;
+    const el = add('.mine', text, online ? `Number ${id}` : `Number ${id}, waiting`);
+    el.classList.toggle('waits', !online);
+    queue.push({ id, text, el });
+    if (!online) say(queue.length === 1 ? 'No connection. The message waits in the open page.' : `No connection. ${queue.length} messages wait in the open page, in order.`);
+    void send();
+  };
+  const connect = (on: boolean) => {
+    online = on;
+    board.classList.toggle('cut', !on);
+    cut.textContent = on ? 'Cut the connection' : 'Connect again';
+    say(on ? (queue.length ? 'Connected again. The waiting messages go out one after the other.' : 'You are connected.') : queue.length ? 'The connection broke before the answer came back. Did the message arrive? Your phone cannot know.' : 'No connection. Write something anyway.');
+    if (on) void send();
+  };
 
-    $('form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const text = field.value.trim();
-      if (!text) return field.focus();
-      field.value = '';
-      write(text);
-    });
-    cut.addEventListener('click', () => connect(!online));
-    demo.addEventListener('click', async () => {
-      demo.disabled = cut.disabled = true;
-      if (!online) connect(true);
-      while (busy) await wait(100);
-      write('Match starts at six');
-      // The message is through, and the answer gets lost.
-      while (!server.has(last)) await wait(20);
-      await wait(120);
-      connect(false);
-      await wait(3200);
-      write('Bring two balls');
-      await wait(1300);
-      write('And water');
-      await wait(1800);
-      connect(true);
-      while (busy) await wait(100);
-      demo.disabled = cut.disabled = false;
-    });
-  }
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = field.value.trim();
+    if (!text) return field.focus();
+    field.value = '';
+    write(text);
+  });
+  cut.addEventListener('click', () => connect(!online));
+  demo.addEventListener('click', async () => {
+    demo.disabled = cut.disabled = true;
+    if (!online) connect(true);
+    while (busy) await wait(100);
+    write('Match starts at six');
+    // The message is through, and the answer gets lost.
+    while (!server.has(last)) await wait(20);
+    await wait(120);
+    connect(false);
+    await wait(3200);
+    write('Bring two balls');
+    await wait(1300);
+    write('And water');
+    await wait(1800);
+    connect(true);
+    while (busy) await wait(100);
+    demo.disabled = cut.disabled = false;
+  });
 </script>

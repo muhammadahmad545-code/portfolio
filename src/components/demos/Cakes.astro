@@ -1,12 +1,10 @@
+---
+import Choices from '../Choices.astro';
+---
 <div class="board cakes">
   <div class="find">
     <input type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off" />
-    <fieldset>
-      <legend>Kind</legend>
-      {[['all', 'All'], ['Cake', 'Cakes'], ['Pastry', 'Pastries'], ['Cookie', 'Cookies'], ['available', 'Available']].map(([v, name], i) => (
-        <label><input type="radio" name="kind" value={v} checked={i === 0} /><span>{name}</span></label>
-      ))}
-    </fieldset>
+    <Choices name="kind" label="Kind" items={[['all', 'All'], ['Cake', 'Cakes'], ['Pastry', 'Pastries'], ['Cookie', 'Cookies'], ['available', 'Available']].map(([value, name]) => ({ value: value!, name: name! }))} />
   </div>
   <div class="shop">
     <ul class="list" aria-label="Products"></ul>
@@ -46,78 +44,74 @@
 </style>
 
 <script>
+  import { board, $, say, chosen, make } from '../../demos/board';
   import { findCakes, total, type Cake } from '../../demos/rules';
-  const board = document.querySelector<HTMLElement>('.cakes');
-  if (board) {
-    const all: Cake[] = [
-      { id: '1', name: 'Chocolate Cake', kind: 'Cake', price: 15, available: true },
-      { id: '2', name: 'Lemon Cake', kind: 'Cake', price: 14, available: false },
-      { id: '3', name: 'Croissant', kind: 'Pastry', price: 3, available: true },
-      { id: '4', name: 'Apple Turnover', kind: 'Pastry', price: 4, available: true },
-      { id: '5', name: 'Chocolate Chip', kind: 'Cookie', price: 5, available: true },
-      { id: '6', name: 'Oat Cookie', kind: 'Cookie', price: 4.5, available: true },
-    ];
-    const search = board.querySelector<HTMLInputElement>('[type=search]')!;
-    const say = (t: string) => { board.querySelector('.tell')!.textContent = t; };
-    let cart: Cake[] = [];
 
-    const button = (className: string, text: string, label: string, act: string, id: string) => {
-      const b = Object.assign(document.createElement('button'), { type: 'button', className, textContent: text });
-      b.setAttribute('aria-label', label);
-      b.dataset.act = act;
-      b.dataset.id = id;
-      return b;
-    };
-    const draw = () => {
-      const kind = board.querySelector<HTMLInputElement>('[name=kind]:checked')!.value;
-      const rows = findCakes(all, search.value.trim(), kind).map((c) => {
-        const li = document.createElement('li');
-        li.className = c.available ? '' : 'out';
-        const add = button('add', c.available ? 'Add to cart' : 'Out of stock', `${c.available ? 'Add to cart' : 'Out of stock'}, ${c.name}`, 'add', c.id);
-        add.disabled = !c.available;
-        li.append(
-          Object.assign(document.createElement('b'), { textContent: c.name }),
-          Object.assign(document.createElement('p'), { textContent: `$${c.price.toFixed(2)}` }),
-          add,
-        );
-        return li;
-      });
-      const none = Object.assign(document.createElement('li'), { className: 'none', textContent: 'Nothing found. Try another word.' });
-      board.querySelector('.list')!.replaceChildren(...(rows.length ? rows : [none]));
-      board.querySelector('.cart ul')!.replaceChildren(...cart.map((c) => {
-        const li = document.createElement('li');
-        li.append(`${c.name}, $${c.price.toFixed(2)}`, button('', 'Remove', `Remove ${c.name}`, 'remove', c.id));
-        return li;
-      }));
-      board.querySelector('.cart output')!.textContent = String(cart.length);
-      board.querySelector('.sum b')!.textContent = `$${total(cart)}`;
-    };
+  const all: Cake[] = [
+    { id: '1', name: 'Chocolate Cake', kind: 'Cake', price: 15, available: true },
+    { id: '2', name: 'Lemon Cake', kind: 'Cake', price: 14, available: false },
+    { id: '3', name: 'Croissant', kind: 'Pastry', price: 3, available: true },
+    { id: '4', name: 'Apple Turnover', kind: 'Pastry', price: 4, available: true },
+    { id: '5', name: 'Chocolate Chip', kind: 'Cookie', price: 5, available: true },
+    { id: '6', name: 'Oat Cookie', kind: 'Cookie', price: 4.5, available: true },
+  ];
+  const search = $<HTMLInputElement>('[type=search]');
+  let cart: Cake[] = [];
 
-    board.addEventListener('click', (e) => {
-      const b = (e.target as Element).closest<HTMLElement>('[data-act]');
-      if (!b) return;
-      const { act, id } = b.dataset;
-      const c = all.find((x) => x.id === id)!;
-      if (act === 'add') {
-        const has = cart.includes(c);
-        if (!has) cart.push(c);
-        say(has ? `${c.name} is already in the cart.` : `${c.name} is in the cart. The number and the total change at once.`);
-      } else {
-        cart = cart.filter((x) => x !== c);
-        say(`${c.name} is out of the cart again.`);
-      }
-      draw();
-      (board.querySelector<HTMLElement>(`[data-act=${act}][data-id="${id}"]:not(:disabled)`) ?? search).focus({ preventScroll: true });
+  const button = (className: string, text: string, label: string, act: string, id: string) => {
+    const b = make('button', { type: 'button', className, textContent: text });
+    b.setAttribute('aria-label', label);
+    b.dataset.act = act;
+    b.dataset.id = id;
+    return b;
+  };
+  const draw = () => {
+    const kind = chosen('kind');
+    const rows = findCakes(all, search.value.trim(), kind).map((c) => {
+      const li = make('li');
+      li.className = c.available ? '' : 'out';
+      const add = button('add', c.available ? 'Add to cart' : 'Out of stock', `${c.available ? 'Add to cart' : 'Out of stock'}, ${c.name}`, 'add', c.id);
+      add.disabled = !c.available;
+      li.append(
+        make('b', { textContent: c.name }),
+        make('p', { textContent: `$${c.price.toFixed(2)}` }),
+        add,
+      );
+      return li;
     });
-    search.addEventListener('input', () => {
-      board.querySelector<HTMLInputElement>('[name=kind][value=all]')!.checked = true;
-      draw();
-    });
-    board.addEventListener('change', (e) => {
-      if ((e.target as HTMLInputElement).name !== 'kind') return;
-      search.value = '';
-      draw();
-    });
+    const none = make('li', { className: 'none', textContent: 'Nothing found. Try another word.' });
+    $('.list').replaceChildren(...(rows.length ? rows : [none]));
+    $('.cart ul').replaceChildren(...cart.map((c) => {
+      return make('li', {}, `${c.name}, $${c.price.toFixed(2)}`, button('', 'Remove', `Remove ${c.name}`, 'remove', c.id));
+    }));
+    $('.cart output').textContent = String(cart.length);
+    $('.sum b').textContent = `$${total(cart)}`;
+  };
+
+  board.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-act]');
+    if (!b) return;
+    const { act, id } = b.dataset;
+    const c = all.find((x) => x.id === id)!;
+    if (act === 'add') {
+      const has = cart.includes(c);
+      if (!has) cart.push(c);
+      say(has ? `${c.name} is already in the cart.` : `${c.name} is in the cart. The number and the total change at once.`);
+    } else {
+      cart = cart.filter((x) => x !== c);
+      say(`${c.name} is out of the cart again.`);
+    }
     draw();
-  }
+    (board.querySelector<HTMLElement>(`[data-act=${act}][data-id="${id}"]:not(:disabled)`) ?? search).focus({ preventScroll: true });
+  });
+  search.addEventListener('input', () => {
+    $<HTMLInputElement>('[name=kind][value=all]').checked = true;
+    draw();
+  });
+  board.addEventListener('change', (e) => {
+    if ((e.target as HTMLInputElement).name !== 'kind') return;
+    search.value = '';
+    draw();
+  });
+  draw();
 </script>

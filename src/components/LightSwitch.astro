@@ -5,8 +5,8 @@ const lights = [
   { id: 'night', name: 'Night' },
 ];
 ---
-<fieldset class="lights">
-  <legend>Light</legend>
+<fieldset class="pill lights">
+  <legend class="hide">Light</legend>
   {lights.map((l) => (
     <label title={`${l.name} light`}>
       <input type="radio" name="light" value={l.id} />
@@ -16,12 +16,11 @@ const lights = [
 </fieldset>
 
 <style>
-  .lights { border: 0; margin: 0; padding: 0; display: flex; background: var(--panel); border-radius: 10px; padding: 0 0.35rem; backdrop-filter: blur(10px); }
-  legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lights { border: 0; margin: 0; padding: 0 0.35rem; }
   label { position: relative; cursor: pointer; }
   input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-  span { display: block; padding: 0.6rem 0.65rem 0.5rem; font-weight: 550; font-size: 0.95rem; color: var(--soft); border-bottom: 2px solid transparent; transition: color 0.2s, border-color 0.2s; }
-  @media (max-width: 23rem) { span { padding-inline: 0.4rem; font-size: 0.86rem; } .lights { padding-inline: 0.15rem; } }
+  span { display: block; padding: 0.6rem 0.65rem 0.5rem; color: var(--soft); border-bottom: 2px solid transparent; transition: color 0.2s, border-color 0.2s; }
+  @media (max-width: 23rem) { span { padding-inline: 0.4rem; } .lights { padding-inline: 0.15rem; } }
   label:hover span { color: var(--ink); }
   input:checked + span { color: var(--ink); border-color: currentColor; }
   input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 2px; border-radius: 4px; }

@@ -1,9 +1,11 @@
 ---
 import '../styles/global.css';
 import '../styles/scenes.css';
+import LightSwitch from '../components/LightSwitch.astro';
 import font from '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2?url';
-interface Props { title: string; description: string }
-const { title, description } = Astro.props;
+/** Every page: the 3D picture, the logo, the light switch, and a slot for the other buttons of the header. */
+interface Props { title: string; description: string; main?: boolean }
+const { title, description, main = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="en" data-light="day">
@@ -26,6 +28,20 @@ const { title, description } = Astro.props;
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <canvas id="stage" aria-hidden="true"></canvas>
+
+    <header class="top">
+      <a class="pill brand" href={main ? '#main' : '/'} title={main ? 'Back to the top' : 'To the main page'}>
+        <img src="/logo.svg" alt={`Muhammad Ahmad, ${main ? 'back to the top' : 'to the main page'}`} width="54" height="30" />
+      </a>
+      <div class="tools"><slot name="tools" /><LightSwitch /></div>
+    </header>
+
     <slot />
+
+    <script>
+      import { boot } from '../scene/boot';
+      boot();
+    </script>
   </body>
 </html>

@@ -4,15 +4,15 @@
     <button class="key" type="button" data-again>Start again</button>
   </div>
   <div class="two">
-    <section class="chat" aria-label="The chat">
+    <section class="screen chat" aria-label="The chat">
       <h3>The chat</h3>
       <ol class="shown"></ol>
-      <form>
+      <form class="write">
         <input name="text" maxlength="80" autocomplete="off" placeholder="Write as Sara" aria-label="Write as Sara" />
         <button class="key">Send</button>
       </form>
     </section>
-    <section class="vault" aria-label="Notivault">
+    <section class="screen vault" aria-label="Notivault">
       <h3>Notivault</h3>
       <ol class="kept"></ol>
     </section>
@@ -22,10 +22,9 @@
 
 <style>
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
-  .chat, .vault { border-radius: 18px; padding: 1rem 1.1rem 1.1rem; display: flex; flex-direction: column; height: 25rem; }
+  .chat, .vault { display: flex; flex-direction: column; height: 25rem; }
   .chat { background: #eceef2; color: #16181d; }
   .vault { background: #fdf1ea; color: #2b1409; }
-  h3 { font-size: 1.15rem; letter-spacing: 0; padding-bottom: 0.7rem; border-bottom: 1px solid rgb(0 0 0 / 0.13); }
   ol { list-style: none; margin: 0; padding: 0.8rem 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
   ol :global(li) { flex: none; max-width: 92%; align-self: flex-start; border-radius: 14px 14px 14px 4px; background: #fff; padding: 0.55rem 0.8rem; overflow-wrap: anywhere; animation: come 0.3s ease backwards; }
   ol :global(li:first-child) { margin-top: auto; }
@@ -38,9 +37,6 @@
   ol :global(li.edited) { background: #ffe9c7; }
   ol :global(li.edited .mark) { background: #8a4b00; color: #fff; }
   ol :global(small) { font-size: 0.9rem; opacity: 0.8; }
-  @keyframes come { from { opacity: 0; transform: translateY(8px); } }
-  form { display: flex; gap: 0.5rem; }
-  input { flex: 1; min-width: 0; font: inherit; color: inherit; background: #fff; border: 1px solid rgb(0 0 0 / 0.4); border-radius: 10px; padding: 0.7rem 0.8rem; }
   input::placeholder { color: #565c68; }
   form .key { background: #9a3412; color: #fff; }
   .key[aria-pressed='true'] { background: var(--button); color: var(--on-button); }
@@ -51,122 +47,120 @@
 </style>
 
 <script>
-  const board = document.querySelector<HTMLElement>('.takeback');
-  if (board) {
-    interface Message { id: number; text: string; gone: boolean }
-    interface Kept { id: number; text: string; mark: '' | 'deleted' | 'edited' }
-    const shown = board.querySelector('.shown')!;
-    const kept = board.querySelector('.kept')!;
-    const form = board.querySelector('form')!;
-    const input = form.querySelector('input')!;
-    const send = form.querySelector('button')!;
-    const mute = board.querySelector<HTMLButtonElement>('[data-mute]')!;
-    const say = (t: string) => { board.querySelector('.tell')!.textContent = t; };
-    let chat: Message[] = [];
-    let vault: Kept[] = [];
-    let changing = 0;
-    let last = 0;
-    let muted = false;
+  import { $, say, make } from '../../demos/board';
 
-    const row = (id: string, cls: string, text: string, mark = '') => {
-      const li = document.createElement('li');
-      li.dataset.id = id;
-      li.className = cls;
-      if (mark) li.append(Object.assign(document.createElement('span'), { className: 'mark', textContent: mark }));
-      li.append(Object.assign(document.createElement('span'), { textContent: text }));
+  interface Message { id: number; text: string; gone: boolean }
+  interface Kept { id: number; text: string; mark: '' | 'deleted' | 'edited' }
+  const shown = $('.shown');
+  const kept = $('.kept');
+  const form = $('form');
+  const input = form.querySelector('input')!;
+  const send = form.querySelector('button')!;
+  const mute = $<HTMLButtonElement>('[data-mute]');
+  let chat: Message[] = [];
+  let vault: Kept[] = [];
+  let changing = 0;
+  let last = 0;
+  let muted = false;
+
+  const row = (id: string, cls: string, text: string, mark = '') => {
+    const li = make('li');
+    li.dataset.id = id;
+    li.className = cls;
+    if (mark) li.append(make('span', { className: 'mark', textContent: mark }));
+    li.append(make('span', { textContent: text }));
+    return li;
+  };
+  const fill = (list: Element, rows: HTMLElement[]) => {
+    // Only what is new or different moves.
+    const old = [...list.children].map((e) => e.outerHTML);
+    rows.forEach((r) => { if (old.includes(r.outerHTML)) r.style.animation = 'none'; });
+    list.replaceChildren(...rows);
+    list.scrollTop = list.scrollHeight;
+  };
+  const draw = () => {
+    fill(shown, chat.map((m) => {
+      const li = row(`c${m.id}`, m.gone ? 'gone' : '', m.gone ? 'This message was deleted' : m.text);
+      if (!m.gone) {
+        const act = make('span', { className: 'act' });
+        for (const name of ['Delete', 'Change']) {
+          const b = make('button', { type: 'button', textContent: name });
+          b.dataset.act = name;
+          b.setAttribute('aria-label', `${name}: ${m.text}`);
+          act.append(b);
+        }
+        li.append(act);
+      }
       return li;
-    };
-    const fill = (list: Element, rows: HTMLElement[]) => {
-      // Only what is new or different moves.
-      const old = [...list.children].map((e) => e.outerHTML);
-      rows.forEach((r) => { if (old.includes(r.outerHTML)) r.style.animation = 'none'; });
-      list.replaceChildren(...rows);
-      list.scrollTop = list.scrollHeight;
-    };
-    const draw = () => {
-      fill(shown, chat.map((m) => {
-        const li = row(`c${m.id}`, m.gone ? 'gone' : '', m.gone ? 'This message was deleted' : m.text);
-        if (!m.gone) {
-          const act = Object.assign(document.createElement('span'), { className: 'act' });
-          for (const name of ['Delete', 'Change']) {
-            const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
-            b.dataset.act = name;
-            b.setAttribute('aria-label', `${name}: ${m.text}`);
-            act.append(b);
-          }
-          li.append(act);
-        }
-        return li;
-      }));
-      fill(kept, vault.map((k, i) => row(`k${k.id}-${i}`, k.mark, k.text, k.mark === 'deleted' ? 'Deleted by sender' : k.mark === 'edited' ? 'Before it was edited' : '')));
-      send.textContent = changing ? 'Save' : 'Send';
-    };
-    const save = (id: number, text: string) => { if (!muted) vault.push({ id, text, mark: '' }); };
-    const add = (text: string) => {
-      chat.push({ id: ++last, text, gone: false });
-      save(last, text);
-    };
-    const reset = () => {
-      chat = [];
-      vault = [];
-      changing = 0;
-      muted = false;
-      mute.setAttribute('aria-pressed', 'false');
-      input.value = '';
-      add('Can we meet at 5 instead of 6?');
-      say('Delete or change the message, and look at both sides.');
-      draw();
-    };
+    }));
+    fill(kept, vault.map((k, i) => row(`k${k.id}-${i}`, k.mark, k.text, k.mark === 'deleted' ? 'Deleted by sender' : k.mark === 'edited' ? 'Before it was edited' : '')));
+    send.textContent = changing ? 'Save' : 'Send';
+  };
+  const save = (id: number, text: string) => { if (!muted) vault.push({ id, text, mark: '' }); };
+  const add = (text: string) => {
+    chat.push({ id: ++last, text, gone: false });
+    save(last, text);
+  };
+  const reset = () => {
+    chat = [];
+    vault = [];
+    changing = 0;
+    muted = false;
+    mute.setAttribute('aria-pressed', 'false');
+    input.value = '';
+    add('Can we meet at 5 instead of 6?');
+    say('Delete or change the message, and look at both sides.');
+    draw();
+  };
 
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const text = input.value.trim();
-      if (!text) return input.focus();
-      const m = chat.find((x) => x.id === changing);
-      if (m) {
-        const copy = vault.findLast((k) => k.id === m.id && !k.mark);
-        if (m.text !== text) {
-          if (copy && !muted) copy.mark = 'edited';
-          m.text = text;
-          save(m.id, text);
-          say(muted ? 'The chat is muted, so there was no notification. Notivault did not see the change.' : copy ? 'The chat shows only the new words. Notivault has both.' : 'Notivault has only the new words. The first ones came while the chat was muted.');
-        }
-        changing = 0;
-      } else {
-        add(text);
-        say(muted ? 'The chat is muted. Without a notification, Notivault cannot save the message.' : 'The message arrives, and Notivault saves it at the same moment.');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return input.focus();
+    const m = chat.find((x) => x.id === changing);
+    if (m) {
+      const copy = vault.findLast((k) => k.id === m.id && !k.mark);
+      if (m.text !== text) {
+        if (copy && !muted) copy.mark = 'edited';
+        m.text = text;
+        save(m.id, text);
+        say(muted ? 'The chat is muted, so there was no notification. Notivault did not see the change.' : copy ? 'The chat shows only the new words. Notivault has both.' : 'Notivault has only the new words. The first ones came while the chat was muted.');
       }
+      changing = 0;
+    } else {
+      add(text);
+      say(muted ? 'The chat is muted. Without a notification, Notivault cannot save the message.' : 'The message arrives, and Notivault saves it at the same moment.');
+    }
+    input.value = '';
+    draw();
+  });
+  shown.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-act]');
+    if (!b) return;
+    const m = chat.find((x) => `c${x.id}` === b.closest('li')!.dataset.id)!;
+    if (b.dataset.act === 'Change') {
+      changing = m.id;
+      input.value = m.text;
+      draw();
+      input.focus();
+      return;
+    }
+    const copy = vault.findLast((k) => k.id === m.id);
+    if (copy && !muted) copy.mark = 'deleted';
+    m.gone = true;
+    if (changing === m.id) {
+      changing = 0;
       input.value = '';
-      draw();
-    });
-    shown.addEventListener('click', (e) => {
-      const b = (e.target as Element).closest<HTMLElement>('[data-act]');
-      if (!b) return;
-      const m = chat.find((x) => `c${x.id}` === b.closest('li')!.dataset.id)!;
-      if (b.dataset.act === 'Change') {
-        changing = m.id;
-        input.value = m.text;
-        draw();
-        input.focus();
-        return;
-      }
-      const copy = vault.findLast((k) => k.id === m.id);
-      if (copy && !muted) copy.mark = 'deleted';
-      m.gone = true;
-      if (changing === m.id) {
-        changing = 0;
-        input.value = '';
-      }
-      say(copy && muted ? 'The chat is muted, so Notivault did not see that it was deleted. It still has the words.' : copy ? 'Gone from the chat. A quiet note says “Sara deleted a message”, and Notivault still has the words.' : 'Gone from both. Notivault never saw this message, because the chat was muted.');
-      draw();
-      (shown.querySelector('[data-act]') as HTMLElement | null ?? input).focus();
-    });
-    mute.addEventListener('click', () => {
-      muted = !muted;
-      mute.setAttribute('aria-pressed', String(muted));
-      say(muted ? 'The chat is muted. Send something now, and see what Notivault gets.' : 'The chat is not muted any more. New messages are saved again.');
-    });
-    board.querySelector('[data-again]')!.addEventListener('click', reset);
-    reset();
-  }
+    }
+    say(copy && muted ? 'The chat is muted, so Notivault did not see that it was deleted. It still has the words.' : copy ? 'Gone from the chat. A quiet note says “Sara deleted a message”, and Notivault still has the words.' : 'Gone from both. Notivault never saw this message, because the chat was muted.');
+    draw();
+    (shown.querySelector('[data-act]') as HTMLElement | null ?? input).focus();
+  });
+  mute.addEventListener('click', () => {
+    muted = !muted;
+    mute.setAttribute('aria-pressed', String(muted));
+    say(muted ? 'The chat is muted. Send something now, and see what Notivault gets.' : 'The chat is not muted any more. New messages are saved again.');
+  });
+  $('[data-again]').addEventListener('click', reset);
+  reset();
 </script>

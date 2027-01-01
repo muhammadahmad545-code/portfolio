@@ -6,7 +6,7 @@ const links = [
   { to: 'contact', name: 'Contact' },
 ];
 ---
-<nav aria-label="Parts of this page">
+<nav class="pill" aria-label="Parts of this page">
   <button type="button" popovertarget="menu" title="Go to a part of this page">Menu</button>
   <ul id="menu" popover>
     {links.map((l) => <li><a href={`#${l.to}`}>{l.name}</a></li>)}
@@ -14,10 +14,9 @@ const links = [
 </nav>
 
 <style>
-  nav { background: var(--panel); border-radius: 10px; backdrop-filter: blur(10px); display: flex; }
-  button { display: none; font: inherit; font-weight: 550; font-size: 0.95rem; color: var(--ink); background: none; border: 0; padding: 0.55rem 0.85rem; cursor: pointer; }
+  button { display: none; font: inherit; color: var(--ink); background: none; border: 0; padding: 0.55rem 0.85rem; cursor: pointer; }
   ul { list-style: none; margin: 0; padding: 0 0.35rem; }
-  a { display: block; padding: 0.6rem 0.65rem 0.5rem; font-weight: 550; font-size: 0.95rem; color: var(--soft); text-decoration: none; border-bottom: 2px solid transparent; transition: color 0.2s; }
+  a { display: block; padding: 0.6rem 0.65rem 0.5rem; color: var(--soft); text-decoration: none; border-bottom: 2px solid transparent; transition: color 0.2s; }
   a:hover { color: var(--ink); }
 
   @media (min-width: 45rem) {
@@ -25,7 +24,7 @@ const links = [
     ul { display: flex; position: static; border: 0; background: none; color: inherit; width: auto; height: auto; overflow: visible; }
     a[aria-current] { color: var(--ink); border-color: currentColor; }
   }
-  @media (max-width: 23rem) { button { padding-inline: 0.55rem; font-size: 0.86rem; } }
+  @media (max-width: 23rem) { button { padding-inline: 0.55rem; } }
   @media (max-width: 44.99rem) {
     button { display: block; }
     ul { position: fixed; inset: 4.6rem var(--gutter) auto; width: auto; height: auto; border: 0; border-radius: 14px; padding: 0.5rem; background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgb(0 0 0 / 0.28); }

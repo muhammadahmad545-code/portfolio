@@ -2,7 +2,7 @@
 //   npm run shots             all projects
 //   npm run shots -- relay    only the ones you name
 import { mkdir, readFile } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { createServer } from 'vite';
 

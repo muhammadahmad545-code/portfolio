@@ -4,7 +4,8 @@ import type { Light } from './studio';
 /** Loads the 3D part after the page is readable, and only where it runs well. */
 export function boot(): void {
   const canvas = document.querySelector<HTMLCanvasElement>('#stage');
-  if (!canvas || !hasGraphics()) return;
+  const arrived = () => document.documentElement.classList.add('arrived');
+  if (!canvas || !hasGraphics()) return arrived();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const parts = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
 
@@ -25,7 +26,7 @@ export function boot(): void {
       opening: !calm.matches && scrollY < innerHeight * 0.5,
       onReady: () => canvas.classList.add('on'),
     });
-    Object.assign(window, { stage });
+    if (import.meta.env.DEV) Object.assign(window, { stage });
 
     let stops: number[] = [];
     const measure = () => {
@@ -37,10 +38,12 @@ export function boot(): void {
         const target = part.id ? part : over.id && over.firstElementChild === part ? over : null;
         if (target) target.style.scrollMarginTop = `${target.getBoundingClientRect().top + scrollY - stops[i]!}px`;
       });
-      stage.resize(parts.map((part, i) => freeArea(part, scrollY - stops[i]!, tall)), tall);
+      // All stickers are as large as the one on the first screen.
+      stage.resize(parts.map((part, i) => freeArea(part, scrollY - stops[i]!, tall)), tall, document.querySelector<HTMLElement>('.me')?.offsetHeight);
       follow();
     };
     const follow = () => {
+      if (stops.length < 2) return;
       const y = scrollY;
       let i = 0;
       while (i < stops.length - 2 && y > stops[i + 1]!) i++;
@@ -54,6 +57,7 @@ export function boot(): void {
     measure();
     // Somebody comes back from a project page to its part here.
     if (target) document.getElementById(target)?.scrollIntoView({ behavior: 'instant' });
+    arrived();
     addEventListener('scroll', follow, { passive: true });
     let wait = 0;
     let width = innerWidth;
@@ -110,7 +114,7 @@ function freeArea(part: HTMLElement, move: number, tall: boolean): Area {
   let right = text.right;
   for (const link of part.querySelectorAll('.actions a')) right = Math.max(right, link.getBoundingClientRect().right);
   const left = right + rim * 1.5;
-  return { left, top, width: Math.max(w * 0.3, w - rim - left), height: h - rim - top };
+  return { left, top, width: Math.max(w * 0.3, w - rim - left), height: h - rim - top, middle: (text.top + text.bottom) / 2 + move };
 }
 
 function hasGraphics(): boolean {

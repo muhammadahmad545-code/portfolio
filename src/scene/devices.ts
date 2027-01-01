@@ -1,8 +1,53 @@
 import {
   ImageBitmapLoader,
-  BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, ExtrudeGeometry, Group, LinearFilter, LinearMipmapLinearFilter,
-  MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, SRGBColorSpace, Texture,
+  BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LinearFilter, LinearMipmapLinearFilter,
+  MathUtils, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, Path, PlaneGeometry, RGBADepthPacking, Shape, ShapeGeometry, SRGBColorSpace, Texture,
 } from 'three';
+
+/** Takes pictures a little sharper than the graphics chip would, because small text gets soft when it is made smaller. */
+function crisp(material: MeshBasicMaterial, use = 'diffuseColor *= picture;'): MeshBasicMaterial {
+  material.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP\nvec4 picture = texture2D( map, vMapUv, -0.8 );\n${use}\n#endif`);
+  };
+  // Materials with other changes need their own program.
+  material.customProgramCacheKey = () => use;
+  return material;
+}
+
+/** A thick printed sticker of the owner of the page. It stands on its lower edge, and its height is 1. */
+export class Sticker extends Group {
+  private readonly front = crisp(new MeshBasicMaterial({ transparent: true, alphaTest: 0.02, toneMapped: false }));
+  /** The board behind the picture. It is grey, so its edge can be seen on a white page. */
+  private readonly side = crisp(new MeshBasicMaterial({ transparent: true, alphaTest: 0.5, toneMapped: false, color: '#c9c5d2' }), 'diffuseColor.a *= picture.a;');
+
+  show(tex: Texture): void {
+    if (this.children.length) return;
+    const img = tex.image as { width: number; height: number };
+    const shape = new PlaneGeometry(img.width / img.height, 1).translate(0, 0.5, 0);
+    this.front.map = this.side.map = tex;
+    // The board is made of thin layers.
+    for (let i = 5; i >= 0; i--) {
+      const layer = new Mesh(shape, i ? this.side : this.front);
+      layer.position.z = -i * 0.006;
+      layer.renderOrder = 6 - i;
+      this.add(layer);
+      if (i) continue;
+      // The shadow has the shape of the sticker, not of the picture.
+      layer.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: tex, alphaTest: 0.5, side: DoubleSide });
+      layer.castShadow = true;
+    }
+  }
+
+  /** 0 lies flat on the floor and cannot be seen, 1 stands. */
+  stand(up: number): void {
+    const seen = Math.max(0, up * 1.5 - 0.5);
+    this.visible = seen > 0.01;
+    // It folds along its own lower edge, whichever way it faces.
+    this.rotation.order = 'YXZ';
+    this.rotation.x = (up - 1) * 1.35;
+    this.front.opacity = this.side.opacity = seen;
+  }
+}
 
 /** One rounded rectangle, centred on 0,0. */
 function rounded<T extends Path>(path: T, w: number, h: number, r: number): T {
@@ -69,7 +114,7 @@ export function loadScreen(url: string, maxAnisotropy: number): Promise<Texture>
 /** A lit display. It shows a real screenshot in exactly its own colours. */
 class Display extends Mesh<ShapeGeometry, MeshBasicMaterial> {
   constructor(private readonly w: number, private readonly h: number, r: number) {
-    super(panel(w, h, r), new MeshBasicMaterial({ color: '#000', toneMapped: false }));
+    super(panel(w, h, r), crisp(new MeshBasicMaterial({ color: '#000', toneMapped: false })));
   }
 
   show(tex: Texture): void {

@@ -1,6 +1,8 @@
+import { readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { poses } from '../src/scene/poses';
 import { projects } from '../src/projects';
+import { stories } from '../src/stories';
 
 const sizes = [
   [320, 568], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768],
@@ -30,16 +32,6 @@ for (const [width, height] of sizes) {
   });
 }
 
-test('the 3D picture appears and nothing fails', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
-  await page.setViewportSize({ width: 800, height: 600 });
-  await page.goto('/');
-  await expect(page.locator('#stage')).toHaveClass(/on/, { timeout: 45_000 });
-  expect(errors).toEqual([]);
-});
-
 test('the chosen light is remembered', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('radio', { name: 'Evening' }).check();
@@ -52,6 +44,18 @@ test('the chosen light is remembered', async ({ page }) => {
 const pages = ['/', ...projects.map((s) => `/${s.id}/`)];
 
 for (const path of pages) {
+  // The security policy of the pages stops everything it does not know, and the browser then reports it.
+  test(`nothing fails on ${path}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+    await page.setViewportSize({ width: 480, height: 360 });
+    await page.goto(path);
+    await expect(page.locator('#stage')).toHaveClass(/on/, { timeout: 45_000 });
+    expect(errors).toEqual([]);
+  });
+
   test(`every picture of ${path} has a 3D scene and its screens`, async ({ page, request }) => {
     await page.goto(path);
     const used = await page.locator('[data-scene]').evaluateAll((all) => all.map((e) => ({ ...(e as HTMLElement).dataset })));
@@ -81,4 +85,17 @@ test('the menu works on a phone', async ({ page }) => {
   await link.click();
   await expect(link).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Experience', exact: true })).toBeInViewport();
+});
+
+test('a wrong address leads back to the main page', async ({ page }) => {
+  const answer = await page.goto('/nothing-here/');
+  expect(answer!.status()).toBe(404);
+  await page.getByRole('link', { name: 'To the main page', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Websites', exact: true })).toBeAttached();
+});
+
+test('every picture in the folder is used', () => {
+  const used = JSON.stringify([projects, stories, poses(false)]);
+  const files = readdirSync('public/screens').map((f) => f.replace('.webp', ''));
+  expect(files.filter((f) => !used.includes(`"${f}"`))).toEqual([]);
 });

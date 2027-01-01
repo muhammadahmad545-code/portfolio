@@ -1,19 +1,19 @@
+---
+import Choices from '../Choices.astro';
+---
 <div class="board booking">
   <div class="keys">
-    <fieldset>
-      <legend>Length of a visit</legend>
-      {[20, 30, 45].map((n) => <label><input type="radio" name="visit" value={n} checked={n === 30} /><span>{n} minutes a visit</span></label>)}
-    </fieldset>
+    <Choices name="visit" label="Length of a visit" items={[20, 30, 45].map((n) => ({ value: n, name: `${n} minutes a visit` }))} chosen={30} />
     <button class="key" type="button" data-again>Start again</button>
   </div>
   <div class="people">
     {['Sara', 'Ali'].map((name) => (
-      <section aria-label={`${name}’s screen`} data-patient={name}>
+      <section class="screen" aria-label={`${name}’s screen`} data-patient={name}>
         <h3>{name}’s screen</h3>
         <ul class="times"></ul>
       </section>
     ))}
-    <section class="doctor" aria-label="The doctor’s screen">
+    <section class="screen doctor" aria-label="The doctor’s screen">
       <h3>The doctor’s screen</h3>
       <ul class="requests"></ul>
     </section>
@@ -23,8 +23,7 @@
 
 <style>
   .people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
-  section { background: #f4eef8; color: #22112c; border-radius: 18px; padding: 1rem 1.1rem 1.1rem; }
-  h3 { font-size: 1.15rem; letter-spacing: 0; padding-bottom: 0.7rem; border-bottom: 1px solid rgb(0 0 0 / 0.13); }
+  section { background: #f4eef8; color: #22112c; }
   ul { list-style: none; margin: 0.9rem 0 0; padding: 0; }
   .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: 0.5rem; }
   .times :global(button) { width: 100%; font: inherit; font-weight: 650; font-variant-numeric: tabular-nums; color: #fff; background: #7b1fa2; border: 0; border-radius: 9px; padding: 0.6rem 0.3rem 0.5rem; line-height: 1.2; cursor: pointer; transition: background-color 0.35s; }
@@ -52,85 +51,79 @@
 </style>
 
 <script>
+  import { board, $, say, chosen, make, clock } from '../../demos/board';
   import { visits } from '../../demos/rules';
-  const board = document.querySelector<HTMLElement>('.booking');
-  if (board) {
-    interface Request { who: string; at: number; accepted: boolean }
-    const say = (t: string) => { board.querySelector('.tell')!.textContent = t; };
-    const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-    let requests: Request[] = [];
 
-    const draw = () => {
-      const length = Number(board.querySelector<HTMLInputElement>('[name=visit]:checked')!.value);
-      for (const screen of board.querySelectorAll<HTMLElement>('[data-patient]')) {
-        const who = screen.dataset.patient!;
-        screen.querySelector('.times')!.replaceChildren(...visits(9 * 60, 12 * 60, length).map(([from, to]) => {
-          const taken = requests.find((r) => r.at === from && r.accepted);
-          const asked = requests.some((r) => r.at === from && r.who === who);
-          const [look, word] = taken ? (taken.who === who ? ['mine', 'Yours'] : ['taken', 'Taken']) : asked ? ['asked', 'Asked'] : ['', 'Free'];
-          const b = Object.assign(document.createElement('button'), { type: 'button', className: look, disabled: look !== '' });
-          b.dataset.at = String(from);
-          b.setAttribute('aria-label', `${who}, ${clock(from)} to ${clock(to)}, ${word}`);
-          b.append(clock(from), Object.assign(document.createElement('small'), { textContent: word }));
-          const li = document.createElement('li');
-          li.append(b);
-          return li;
-        }));
+  interface Request { who: string; at: number; accepted: boolean }
+  let requests: Request[] = [];
+
+  const draw = () => {
+    const length = Number(chosen('visit'));
+    for (const screen of board.querySelectorAll<HTMLElement>('[data-patient]')) {
+      const who = screen.dataset.patient!;
+      screen.querySelector('.times')!.replaceChildren(...visits(9 * 60, 12 * 60, length).map(([from, to]) => {
+        const taken = requests.find((r) => r.at === from && r.accepted);
+        const asked = requests.some((r) => r.at === from && r.who === who);
+        const [look, word] = taken ? (taken.who === who ? ['mine', 'Yours'] : ['taken', 'Taken']) : asked ? ['asked', 'Asked'] : ['', 'Free'];
+        const b = make('button', { type: 'button', className: look, disabled: look !== '' });
+        b.dataset.at = String(from);
+        b.setAttribute('aria-label', `${who}, ${clock(from)} to ${clock(to)}, ${word}`);
+        b.append(clock(from), make('small', { textContent: word }));
+        return make('li', {}, b);
+      }));
+    }
+    const list = requests.map((r, i) => {
+      const li = make('li');
+      li.append(make('p', { textContent: r.accepted ? `${r.who} comes at ${clock(r.at)}` : `${r.who} asks for ${clock(r.at)}` }));
+      if (!r.accepted) {
+        const row = make('div', { className: 'do' });
+        for (const name of ['Accept', 'Reject']) {
+          if (name === 'Accept' && requests.some((x) => x.accepted && x.at === r.at)) continue;
+          const b = make('button', { type: 'button', textContent: name });
+          b.dataset.i = String(i);
+          b.setAttribute('aria-label', `${name} ${r.who} at ${clock(r.at)}`);
+          row.append(b);
+        }
+        li.append(row);
       }
-      const list = requests.map((r, i) => {
-        const li = document.createElement('li');
-        li.append(Object.assign(document.createElement('p'), { textContent: r.accepted ? `${r.who} comes at ${clock(r.at)}` : `${r.who} asks for ${clock(r.at)}` }));
-        if (!r.accepted) {
-          const row = Object.assign(document.createElement('div'), { className: 'do' });
-          for (const name of ['Accept', 'Reject']) {
-            if (name === 'Accept' && requests.some((x) => x.accepted && x.at === r.at)) continue;
-            const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
-            b.dataset.i = String(i);
-            b.setAttribute('aria-label', `${name} ${r.who} at ${clock(r.at)}`);
-            row.append(b);
-          }
-          li.append(row);
-        }
-        return li;
-      });
-      const none = document.createElement('li');
-      none.textContent = 'No requests yet.';
-      board.querySelector('.requests')!.replaceChildren(...(list.length ? list : [none]));
-    };
-    const reset = () => {
-      requests = [];
-      say('Choose a purple time on Sara’s or Ali’s screen.');
-      draw();
-    };
+      return li;
+    });
+    const none = make('li', {}, 'No requests yet.');
+    $('.requests').replaceChildren(...(list.length ? list : [none]));
+  };
+  const reset = () => {
+    requests = [];
+    say('Choose a purple time on Sara’s or Ali’s screen.');
+    draw();
+  };
 
-    board.addEventListener('click', (e) => {
-      const b = (e.target as Element).closest<HTMLButtonElement>('button');
-      if (!b) return;
-      if (b.dataset.at) {
-        const who = b.closest<HTMLElement>('[data-patient]')!.dataset.patient!;
-        const at = Number(b.dataset.at);
-        requests.push({ who, at, accepted: false });
-        say(`${who} asks for ${clock(at)}. The time stays free for others until the doctor accepts.`);
-        draw();
-        board.querySelector<HTMLElement>(`[aria-label="Accept ${who} at ${clock(at)}"]`)?.focus({ preventScroll: true });
-      } else if (b.dataset.i) {
-        const r = requests[Number(b.dataset.i)]!;
-        const other = r.who === 'Sara' ? 'Ali' : 'Sara';
-        if (b.textContent === 'Accept') {
-          r.accepted = true;
-          say(`Accepted. At the same moment, ${clock(r.at)} turns red on ${other}’s screen.`);
-        } else {
-          requests = requests.filter((x) => x !== r);
-          say(`Rejected. ${r.who} can choose another time.`);
-        }
-        draw();
-        (board.querySelector<HTMLElement>('.requests button') ?? board.querySelector<HTMLElement>('[data-again]'))!.focus({ preventScroll: true });
-      } else if ('again' in b.dataset) reset();
-    });
-    board.addEventListener('change', () => {
-      reset();
-      say('The doctor changed the length of a visit, and the website cuts the morning again.');
-    });
+  board.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.dataset.at) {
+      const who = b.closest<HTMLElement>('[data-patient]')!.dataset.patient!;
+      const at = Number(b.dataset.at);
+      requests.push({ who, at, accepted: false });
+      say(`${who} asks for ${clock(at)}. The time stays free for others until the doctor accepts.`);
+      draw();
+      board.querySelector<HTMLElement>(`[aria-label="Accept ${who} at ${clock(at)}"]`)?.focus({ preventScroll: true });
+    } else if (b.dataset.i) {
+      const r = requests[Number(b.dataset.i)]!;
+      const other = r.who === 'Sara' ? 'Ali' : 'Sara';
+      if (b.textContent === 'Accept') {
+        r.accepted = true;
+        say(`Accepted. At the same moment, ${clock(r.at)} turns red on ${other}’s screen.`);
+      } else {
+        requests = requests.filter((x) => x !== r);
+        say(`Rejected. ${r.who} can choose another time.`);
+      }
+      draw();
+      (board.querySelector<HTMLElement>('.requests button') ?? board.querySelector<HTMLElement>('[data-again]'))!.focus({ preventScroll: true });
+    } else if ('again' in b.dataset) reset();
+  });
+  board.addEventListener('change', () => {
     reset();
-  }
+    say('The doctor changed the length of a visit, and the website cuts the morning again.');
+  });
+  reset();
 </script>

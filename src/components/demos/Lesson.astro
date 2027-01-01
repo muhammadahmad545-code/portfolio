@@ -12,7 +12,7 @@ const topics = ['C# basics', 'ASP.NET Core MVC', 'Entity Framework Core'];
   </form>
   <div class="readers">
     {['Hina', 'Omar'].map((name, i) => (
-      <section aria-label={`${name}’s screen`} data-reader data-start={topics[i]}>
+      <section class="screen" aria-label={`${name}’s screen`} data-reader data-start={topics[i]}>
         <h3>{name} reads</h3>
         <nav aria-label={`Lessons on ${name}’s screen`}><b></b><ul></ul></nav>
         <article><h4></h4><p></p></article>
@@ -28,11 +28,12 @@ const topics = ['C# basics', 'ASP.NET Core MVC', 'Entity Framework Core'];
   form label { display: block; font-weight: 600; }
   .wide { grid-column: 1 / 3; }
   form :is(input, select, textarea) { display: block; width: 100%; margin-top: 0.35rem; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.85rem; }
+  form :is(input, select) { height: 3.1rem; }
   form option { background: var(--bg); }
   textarea { resize: vertical; }
   .readers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
   section { position: relative; display: grid; grid-template-columns: 11rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 1.2rem; min-height: 17rem; background: #f3f7f9; color: #12262e; border-radius: 18px; padding: 1rem 1.1rem 5.6rem; }
-  h3 { grid-column: 1 / -1; font-size: 1.15rem; letter-spacing: 0; padding-bottom: 0.7rem; border-bottom: 1px solid rgb(0 0 0 / 0.13); margin-bottom: 0.9rem; }
+  h3 { grid-column: 1 / -1; margin-bottom: 0.9rem; }
   nav b { font-size: 0.95rem; }
   nav ul { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.35rem; align-content: start; }
   nav :global(button) { width: 100%; text-align: left; font: inherit; font-size: 0.95rem; line-height: 1.3; color: #fff; background: #23657a; border: 0; border-radius: 7px; padding: 0.45rem 0.6rem; cursor: pointer; overflow-wrap: anywhere; }
@@ -42,7 +43,6 @@ const topics = ['C# basics', 'ASP.NET Core MVC', 'Entity Framework Core'];
   .news { position: absolute; right: 0.9rem; bottom: 0.9rem; max-width: calc(100% - 1.8rem); text-align: left; font: inherit; line-height: 1.3; color: #fff; background: #1f6f43; border: 0; border-radius: 10px; padding: 0.65rem 0.9rem; cursor: pointer; animation: come 0.35s ease; overflow-wrap: anywhere; }
   .news:not([hidden]):hover { background: #175534; }
   .news :global(b) { display: block; }
-  @keyframes come { from { opacity: 0; transform: translateY(14px); } }
   @media (max-width: 48rem) {
     form { grid-template-columns: minmax(0, 1fr); }
     form .wide { grid-column: auto; }
@@ -53,58 +53,55 @@ const topics = ['C# basics', 'ASP.NET Core MVC', 'Entity Framework Core'];
 </style>
 
 <script>
-  const board = document.querySelector<HTMLElement>('.lesson');
-  if (board) {
-    interface Lesson { topic: string; title: string; text: string }
-    const lessons: Lesson[] = [
-      { topic: 'C# basics', title: 'Your first program', text: 'Every C# program starts somewhere. In a new project, that is the file Program.cs.' },
-      { topic: 'ASP.NET Core MVC', title: 'What is MVC?', text: 'The model is the data, the view is the page, and the controller connects the two.' },
-      { topic: 'Entity Framework Core', title: 'From class to table', text: 'You write a class, and Entity Framework Core makes a table in the database from it.' },
-    ];
-    const form = board.querySelector('form')!;
-    const readers = [...board.querySelectorAll<HTMLElement>('[data-reader]')].map((el) => ({ el, topic: el.dataset.start!, list: [...lessons], open: lessons.find((l) => l.topic === el.dataset.start), news: undefined as Lesson | undefined }));
+  import { board, $, say, make } from '../../demos/board';
 
-    const draw = () => {
-      for (const r of readers) {
-        r.el.querySelector('nav b')!.textContent = r.topic;
-        r.el.querySelector('nav ul')!.replaceChildren(...r.list.filter((l) => l.topic === r.topic).map((l) => {
-          const b = Object.assign(document.createElement('button'), { type: 'button', textContent: l.title });
-          if (l === r.open) b.setAttribute('aria-current', 'true');
-          b.addEventListener('click', () => { r.open = l; draw(); });
-          const li = document.createElement('li');
-          li.append(b);
-          return li;
-        }));
-        r.el.querySelector('h4')!.textContent = r.open?.title ?? r.topic;
-        r.el.querySelector('article p')!.textContent = r.open?.text ?? 'Choose a lesson from the list.';
-        const news = r.el.querySelector<HTMLButtonElement>('.news')!;
-        news.hidden = !r.news;
-        // The same words as on the real website.
-        if (r.news) news.replaceChildren(Object.assign(document.createElement('b'), { textContent: 'New Material Uploaded' }), `“${r.news.title}” added in Topic “${r.news.topic}”`);
-      }
-    };
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const data = new FormData(form);
-      const lesson = { topic: String(data.get('topic')), title: String(data.get('title')).trim(), text: String(data.get('text')).trim() };
-      if (!lesson.title || !lesson.text) return;
-      lessons.push(lesson);
-      for (const r of readers) r.news = lesson;
-      board.querySelector('.tell')!.textContent = 'Published. Both hear about it at once. Click a green message to go to the topic.';
-      draw();
-    });
+  interface Lesson { topic: string; title: string; text: string }
+  const lessons: Lesson[] = [
+    { topic: 'C# basics', title: 'Your first program', text: 'Every C# program starts somewhere. In a new project, that is the file Program.cs.' },
+    { topic: 'ASP.NET Core MVC', title: 'What is MVC?', text: 'The model is the data, the view is the page, and the controller connects the two.' },
+    { topic: 'Entity Framework Core', title: 'From class to table', text: 'You write a class, and Entity Framework Core makes a table in the database from it.' },
+  ];
+  const form = $('form');
+  const readers = [...board.querySelectorAll<HTMLElement>('[data-reader]')].map((el) => ({ el, topic: el.dataset.start!, list: [...lessons], open: lessons.find((l) => l.topic === el.dataset.start), news: undefined as Lesson | undefined }));
+
+  const draw = () => {
     for (const r of readers) {
-      r.el.querySelector('.news')!.addEventListener('click', () => {
-        // The real website loads the page of the topic here, and its list then has the new lesson.
-        r.topic = r.news!.topic;
-        r.list = [...lessons];
-        r.open = undefined;
-        r.news = undefined;
-        board.querySelector('.tell')!.textContent = 'The topic is open, and the new lesson is in its list.';
-        draw();
-        r.el.querySelector<HTMLElement>('nav li:last-child button')!.focus({ preventScroll: true });
-      });
+      r.el.querySelector('nav b')!.textContent = r.topic;
+      r.el.querySelector('nav ul')!.replaceChildren(...r.list.filter((l) => l.topic === r.topic).map((l) => {
+        const b = make('button', { type: 'button', textContent: l.title });
+        if (l === r.open) b.setAttribute('aria-current', 'true');
+        b.addEventListener('click', () => { r.open = l; draw(); });
+        return make('li', {}, b);
+      }));
+      r.el.querySelector('h4')!.textContent = r.open?.title ?? r.topic;
+      r.el.querySelector('article p')!.textContent = r.open?.text ?? 'Choose a lesson from the list.';
+      const news = r.el.querySelector<HTMLButtonElement>('.news')!;
+      news.hidden = !r.news;
+      // The same words as on the real website.
+      if (r.news) news.replaceChildren(make('b', { textContent: 'New Material Uploaded' }), `“${r.news.title}” added in Topic “${r.news.topic}”`);
     }
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const lesson = { topic: String(data.get('topic')), title: String(data.get('title')).trim(), text: String(data.get('text')).trim() };
+    if (!lesson.title || !lesson.text) return;
+    lessons.push(lesson);
+    for (const r of readers) r.news = lesson;
+    say('Published. Both hear about it at once. Click a green message to go to the topic.');
     draw();
+  });
+  for (const r of readers) {
+    r.el.querySelector('.news')!.addEventListener('click', () => {
+      // The real website loads the page of the topic here, and its list then has the new lesson.
+      r.topic = r.news!.topic;
+      r.list = [...lessons];
+      r.open = undefined;
+      r.news = undefined;
+      say('The topic is open, and the new lesson is in its list.');
+      draw();
+      r.el.querySelector<HTMLElement>('nav li:last-child button')!.focus({ preventScroll: true });
+    });
   }
+  draw();
 </script>

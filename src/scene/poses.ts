@@ -18,6 +18,8 @@ export interface Area {
   top: number;
   width: number;
   height: number;
+  /** The middle of the text, where the text stands beside the picture. */
+  middle?: number;
 }
 export interface Pose {
   /** Screens on the laptop and the three phones. An empty name is a device that is not in the picture. */
@@ -31,6 +33,11 @@ export interface Pose {
   bar: number;
   laptop: LaptopPose;
   phones: [DevicePose, DevicePose, DevicePose];
+  /** The owner of the page as a sticker. Each sticker is in one picture only.
+   * All are as high as the one on the first screen, times `size`.
+   * Without a `turn` it faces the camera, so its lower edge is level on the page.
+   * A `level` sticker has its middle as high on the page as the middle of the text beside it. */
+  sticker?: { name: string; at: V3; turn?: number; size?: number; level?: boolean };
 }
 
 const HEIGHT = 4.16;
@@ -135,6 +142,17 @@ export function poses(tall: boolean): Record<string, Pose> {
         { at: [3.66, 0.972, 2.4], turn: [-0.08, -0.32, 0], scale: 1.15 },
         { at: [4.5, 0.972, 1.6], turn: [-0.08, -0.48, 0], scale: 1.15 },
       ],
+    },
+    about: {
+      screens: ['', '', '', ''],
+      from: [-2.2, 1, 9.6],
+      look: [0, 1.35, 0.6],
+      box: [tall ? 3.3 : 3.9, 3.4],
+      ribbon: aside(STUDIO, 1.4),
+      bar: 0,
+      laptop: gone,
+      phones: [awayLeft, away, away],
+      sticker: { name: 'desk', at: [0, 0.09, 0.9], turn: -0.12, size: 2.05, level: true },
     },
     chat: {
       screens: ['chat-chat', 'chat-phone-chats', 'plania-home', 'clocked-today-dark'],
@@ -283,10 +301,12 @@ export function poses(tall: boolean): Record<string, Pose> {
       from: [-7.5, 4.6, 12],
       look: [0, 1.75, 0],
       box: [6.6, 5.6],
-      ribbon: STEPS,
+      // On an upright screen the steps are small next to the sticker, so they are wider.
+      ribbon: tall ? { ...STEPS, width: 4.3 } : STEPS,
       bar: 0,
       laptop: gone,
       phones: [awayLeft, away, away],
+      sticker: { name: 'code', at: [0, 1.71, -0.95], turn: 0 },
     },
     skills: {
       screens: HERO,
@@ -297,6 +317,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       bar: 0,
       laptop: gone,
       phones: [awayLeft, away, away],
+      sticker: { name: 'think', at: [2.2, 0.02, 0.6] },
     },
     contact: {
       screens: HERO,
@@ -307,6 +328,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       bar: 1,
       laptop: gone,
       phones: [away, away, awayLeft],
+      sticker: { name: 'shades', at: [0.1, 0.02, 1.7] },
     },
   };
 }

@@ -1,3 +1,6 @@
+---
+import Choices from '../Choices.astro';
+---
 <div class="board fees">
   <div class="choose">
     <label>Joined on <input id="joined" type="date" value="2027-01-31" min="2020-01-01" max="2035-12-31" /></label>
@@ -11,12 +14,7 @@
   </div>
   <p class="tell"></p>
   <div class="letter">
-    <fieldset>
-      <legend>Language of the reminder</legend>
-      <label><input type="radio" name="lang" value="en" checked /><span>English</span></label>
-      <label><input type="radio" name="lang" value="roman" /><span>Roman Urdu</span></label>
-      <label><input type="radio" name="lang" value="ur" /><span lang="ur">اردو</span></label>
-    </fieldset>
+    <Choices name="lang" label="Language of the reminder" items={[{ value: 'en', name: 'English' }, { value: 'roman', name: 'Roman Urdu' }, { value: 'ur', name: 'اردو', lang: 'ur' }]} />
     <p id="letter"></p>
   </div>
 </div>
@@ -42,62 +40,53 @@
 </style>
 
 <script>
+  import { board, $, say, chosen, paint, make } from '../../demos/board';
   import { addDays, feeDates } from '../../demos/rules';
-  const board = document.querySelector<HTMLElement>('.fees');
-  if (board) {
-    const joined = board.querySelector<HTMLInputElement>('#joined')!;
-    const pause = board.querySelector<HTMLInputElement>('#pause')!;
-    const letter = board.querySelector<HTMLElement>('#letter')!;
-    const strip = ['#ffc04a', '#ff9f38', '#ff7f45', '#ff7280', '#f58bc4', '#d6a4f5'];
-    const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
-    const whole = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-    const show = (id: string, dates: Date[], right?: Date[]) => {
-      board.querySelector(id)!.replaceChildren(...dates.map((d, i) => {
-        const li = document.createElement('li');
-        const day = document.createElement('b');
-        day.textContent = String(d.getUTCDate());
-        li.append(day, month.format(d));
-        if (right) li.classList.toggle('off', right[i]!.getTime() !== d.getTime());
-        else li.style.setProperty('--strip', strip[i]!);
-        return li;
-      }));
-    };
-    const draw = () => {
-      const start = new Date(`${joined.value}T00:00:00Z`);
-      const free = Number(pause.value);
-      pause.style.setProperty('--fill', `${(free / 30) * 100}%`);
-      board.querySelector('output')!.textContent = free ? `${free} ${free === 1 ? 'day' : 'days'}` : 'no days';
-      if (Number.isNaN(start.getTime())) return;
-      const right = feeDates(start, free, 6);
-      const wrong = right.map((_, i) => addDays(start, 30 * (i + 1) + free));
-      show('#right', right);
-      show('#wrong', wrong, right);
-      const off = wrong.filter((d, i) => d.getTime() !== right[i]!.getTime()).length;
-      board.querySelector('.tell')!.textContent = off
-        ? `Counting 30 days gets ${off === 6 ? 'all of these dates' : off === 1 ? 'one of these dates' : `${off} of these dates`} wrong.${free ? ` The break moves the next fee by ${free} ${free === 1 ? 'day' : 'days'}, and the later fees follow the new day.` : ''}`
-        : 'Both agree here. That is luck: try another day.';
 
-      const lang = board.querySelector<HTMLInputElement>('[name=lang]:checked')!.value;
-      const due = whole.format(right[0]!);
-      const months = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
-      const urdu = `${right[0]!.getUTCDate()} ${months[right[0]!.getUTCMonth()]} ${right[0]!.getUTCFullYear()}`;
-      // The first text of the app for a fee that is due in three days. The gym and the member are made up.
-      const words: Record<string, string> = {
-        en: `Assalam-o-Alaikum Ayesha Malik (member #8),\n\nA friendly reminder from Iron Temple Gym: your fee of [Rs 3,500] is due on [${due}] (3 days from now).\n\nThank you,\nIron Temple Gym`,
-        roman: `Assalam-o-Alaikum Ayesha Malik (member #8),\n\nIron Temple Gym ki taraf se yaad-dihani: aap ki fee [Rs 3,500] [${due}] ko due hai (3 din baqi).\n\nShukriya,\nIron Temple Gym`,
-        ur: `السلام علیکم [Ayesha Malik] (ممبر نمبر [#8])،\n\n[Iron Temple Gym] کی طرف سے یاد دہانی: آپ کی فیس [Rs 3,500] مورخہ ${urdu} کو واجب الادا ہے (3 دن باقی)۔\n\nشکریہ،\n[Iron Temple Gym]`,
-      };
-      letter.dir = lang === 'ur' ? 'rtl' : 'ltr';
-      letter.lang = lang === 'en' ? 'en' : lang === 'ur' ? 'ur' : 'ur-Latn';
-      // English names and amounts keep their own direction inside Urdu.
-      letter.replaceChildren(...words[lang]!.split(/[[\]]/).map((t, i) => {
-        if (i % 2 === 0) return t;
-        const b = document.createElement('bdi');
-        b.textContent = t;
-        return b;
-      }));
+  const joined = $<HTMLInputElement>('#joined');
+  const pause = $<HTMLInputElement>('#pause');
+  const letter = $<HTMLElement>('#letter');
+  const strip = ['#ffc04a', '#ff9f38', '#ff7f45', '#ff7280', '#f58bc4', '#d6a4f5'];
+  const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+  const whole = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const show = (id: string, dates: Date[], right?: Date[]) => {
+    $(id).replaceChildren(...dates.map((d, i) => {
+      const li = make('li', {}, make('b', {}, String(d.getUTCDate())), month.format(d));
+      if (right) li.classList.toggle('off', right[i]!.getTime() !== d.getTime());
+      else li.style.setProperty('--strip', strip[i]!);
+      return li;
+    }));
+  };
+  const draw = () => {
+    const start = new Date(`${joined.value}T00:00:00Z`);
+    const free = Number(pause.value);
+    paint(pause);
+    $('output').textContent = free ? `${free} ${free === 1 ? 'day' : 'days'}` : 'no days';
+    if (Number.isNaN(start.getTime())) return;
+    const right = feeDates(start, free, 6);
+    const wrong = right.map((_, i) => addDays(start, 30 * (i + 1) + free));
+    show('#right', right);
+    show('#wrong', wrong, right);
+    const off = wrong.filter((d, i) => d.getTime() !== right[i]!.getTime()).length;
+    say(off
+      ? `Counting 30 days gets ${off === 6 ? 'all of these dates' : off === 1 ? 'one of these dates' : `${off} of these dates`} wrong.${free ? ` The break moves the next fee by ${free} ${free === 1 ? 'day' : 'days'}, and the later fees follow the new day.` : ''}`
+      : 'Both agree here. That is luck: try another day.');
+
+    const lang = chosen('lang');
+    const due = whole.format(right[0]!);
+    const months = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+    const urdu = `${right[0]!.getUTCDate()} ${months[right[0]!.getUTCMonth()]} ${right[0]!.getUTCFullYear()}`;
+    // The first text of the app for a fee that is due in three days. The gym and the member are made up.
+    const words: Record<string, string> = {
+      en: `Assalam-o-Alaikum Ayesha Malik (member #8),\n\nA friendly reminder from Iron Temple Gym: your fee of [Rs 3,500] is due on [${due}] (3 days from now).\n\nThank you,\nIron Temple Gym`,
+      roman: `Assalam-o-Alaikum Ayesha Malik (member #8),\n\nIron Temple Gym ki taraf se yaad-dihani: aap ki fee [Rs 3,500] [${due}] ko due hai (3 din baqi).\n\nShukriya,\nIron Temple Gym`,
+      ur: `السلام علیکم [Ayesha Malik] (ممبر نمبر [#8])،\n\n[Iron Temple Gym] کی طرف سے یاد دہانی: آپ کی فیس [Rs 3,500] مورخہ ${urdu} کو واجب الادا ہے (3 دن باقی)۔\n\nشکریہ،\n[Iron Temple Gym]`,
     };
-    board.addEventListener('input', draw);
-    draw();
-  }
+    letter.dir = lang === 'ur' ? 'rtl' : 'ltr';
+    letter.lang = lang === 'en' ? 'en' : lang === 'ur' ? 'ur' : 'ur-Latn';
+    // English names and amounts keep their own direction inside Urdu.
+    letter.replaceChildren(...words[lang]!.split(/[[\]]/).map((t, i) => (i % 2 ? make('bdi', {}, t) : t)));
+  };
+  board.addEventListener('input', draw);
+  draw();
 </script>

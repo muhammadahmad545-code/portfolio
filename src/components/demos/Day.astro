@@ -1,3 +1,6 @@
+---
+import Choices from '../Choices.astro';
+---
 <div class="board day">
   <div class="head">
     <p class="clock"><span class="hide">Time: </span><output for="minute">11:30</output></p>
@@ -15,10 +18,7 @@
   <ol class="times"></ol>
   <div class="more">
     <button class="key main" type="button">Let the day run</button>
-    <fieldset>
-      <legend>How long the phone stays silent</legend>
-      {[15, 30, 45].map((m) => <label><input type="radio" name="long" value={m} checked={m === 30} /><span>{m} minutes</span></label>)}
-    </fieldset>
+    <Choices name="long" label="How long the phone stays silent" items={[15, 30, 45].map((m) => ({ value: m, name: `${m} minutes` }))} chosen={30} />
     <label class="date"><span id="date-text"></span><input id="date" type="range" min="0" max="364" aria-label="Day of the year" /></label>
   </div>
   <p class="tell" role="status"></p>
@@ -51,87 +51,84 @@
 </style>
 
 <script>
+  import { board, $, say, chosen, paint, clock } from '../../demos/board';
   import { PRAYERS, prayerMinutes, silentFor, sunHeight } from '../../demos/rules';
-  const board = document.querySelector<HTMLElement>('.day');
-  if (board) {
-    const slide = board.querySelector<HTMLInputElement>('#minute')!;
-    const date = board.querySelector<HTMLInputElement>('#date')!;
-    const run = board.querySelector<HTMLButtonElement>('.key')!;
-    const today = new Date();
-    const year = today.getFullYear();
-    const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-    date.value = String(Math.min(364, Math.round((Date.UTC(year, today.getMonth(), today.getDate()) - Date.UTC(year, 0, 1)) / 86_400_000)));
-    // Night, first light, day.
-    const mix = (h: number) => (h < -14 ? '#141233' : h < 0 ? `color-mix(in oklab, #f08a4b ${((h + 14) / 14) * 100}%, #141233)` : `color-mix(in oklab, #6fb3f0 ${Math.min(100, h * 7)}%, #f08a4b)`);
-    const top = (h: number) => 160 - h * 1.55;
-    let day = new Date();
-    let times: number[] = [];
-    let said = '';
 
-    const draw = () => {
-      const minute = Number(slide.value);
-      const long = Number(board.querySelector<HTMLInputElement>('[name=long]:checked')!.value);
-      const now = silentFor(times, minute, long);
-      const h = sunHeight(day, minute);
-      board.querySelector('output')!.textContent = clock(minute);
-      board.classList.toggle('off', now >= 0);
-      board.classList.toggle('night', h < 0);
-      board.querySelector('.sound b')!.textContent = now >= 0 ? 'Silent' : 'Sound on';
-      const sky = board.querySelector<HTMLElement>('.sky')!;
-      sky.style.setProperty('--sky', mix(h));
-      sky.style.setProperty('--x', `${(minute / 1440) * 100}%`);
-      sky.style.setProperty('--y', `${(top(h) / 300) * 100}%`);
-      slide.style.setProperty('--fill', `${(minute / 1439) * 100}%`);
-      slide.setAttribute('aria-valuetext', clock(minute));
-      board.querySelectorAll('.quiet rect').forEach((r, i) => {
-        r.setAttribute('x', String(times[i]! - 5));
-        r.setAttribute('width', String(long));
-        r.classList.toggle('now', i === now);
-      });
-      board.querySelectorAll('.times li').forEach((li, i) => li.classList.toggle('now', i === now));
-      const next = times.findIndex((t) => t - 5 > minute);
-      const text = now >= 0
-        ? `Silent for ${PRAYERS[now]}. The sound comes back at ${clock(times[now]! - 5 + long)}.`
-        : next >= 0 ? `The sound is on. The phone goes silent for ${PRAYERS[next]} at ${clock(times[next]! - 5)}.` : 'The sound is on. The next prayer is Fajr, tomorrow.';
-      if (text !== said) board.querySelector('.tell')!.textContent = said = text;
-    };
-    const choose = () => {
-      day = new Date(Date.UTC(year, 0, 1 + Number(date.value)));
-      times = prayerMinutes(day);
-      const name = day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-      board.querySelector('#date-text')!.textContent = `Lahore, ${name}`;
-      date.setAttribute('aria-valuetext', name);
-      date.style.setProperty('--fill', `${(Number(date.value) / 364) * 100}%`);
-      board.querySelector('.times')!.innerHTML = times.map((t, i) => `<li>${PRAYERS[i]}<b>${clock(t)}</b></li>`).join('');
-      board.querySelector('.quiet')!.innerHTML = '<rect y="0" height="300" />'.repeat(5);
-      board.querySelector('.sky path')!.setAttribute('d', `M${Array.from({ length: 73 }, (_, i) => `${i * 20} ${top(sunHeight(day, i * 20)).toFixed(1)}`).join('L')}`);
-      draw();
-    };
+  const slide = $<HTMLInputElement>('#minute');
+  const date = $<HTMLInputElement>('#date');
+  const run = $<HTMLButtonElement>('.key');
+  const today = new Date();
+  const year = today.getFullYear();
+  date.value = String(Math.min(364, Math.round((Date.UTC(year, today.getMonth(), today.getDate()) - Date.UTC(year, 0, 1)) / 86_400_000)));
+  // Night, first light, day.
+  const mix = (h: number) => (h < -14 ? '#141233' : h < 0 ? `color-mix(in oklab, #f08a4b ${((h + 14) / 14) * 100}%, #141233)` : `color-mix(in oklab, #6fb3f0 ${Math.min(100, h * 7)}%, #f08a4b)`);
+  const top = (h: number) => 160 - h * 1.55;
+  let day = new Date();
+  let times: number[] = [];
 
-    let going = 0;
-    const stop = () => {
-      cancelAnimationFrame(going);
-      going = 0;
-      run.textContent = 'Let the day run';
-    };
-    run.addEventListener('click', () => {
-      if (going) return stop();
-      run.textContent = 'Stop';
-      const from = Number(slide.value) >= 1430 ? 0 : Number(slide.value);
-      let start = 0;
-      const step = (t: number) => {
-        start ||= t;
-        // One hour takes just under a second.
-        slide.value = String(Math.min(1439, from + Math.floor((t - start) / 15)));
-        draw();
-        if (Number(slide.value) >= 1439) stop();
-        else going = requestAnimationFrame(step);
-      };
-      going = requestAnimationFrame(step);
+  const draw = () => {
+    const minute = Number(slide.value);
+    const long = Number(chosen('long'));
+    const now = silentFor(times, minute, long);
+    const h = sunHeight(day, minute);
+    $('output').textContent = clock(minute);
+    board.classList.toggle('off', now >= 0);
+    board.classList.toggle('night', h < 0);
+    $('.sound b').textContent = now >= 0 ? 'Silent' : 'Sound on';
+    const sky = $<HTMLElement>('.sky');
+    sky.style.setProperty('--sky', mix(h));
+    sky.style.setProperty('--x', `${(minute / 1440) * 100}%`);
+    sky.style.setProperty('--y', `${(top(h) / 300) * 100}%`);
+    paint(slide);
+    slide.setAttribute('aria-valuetext', clock(minute));
+    board.querySelectorAll('.quiet rect').forEach((r, i) => {
+      r.setAttribute('x', String(times[i]! - 5));
+      r.setAttribute('width', String(long));
+      r.classList.toggle('now', i === now);
     });
-    slide.addEventListener('input', () => (stop(), draw()));
-    date.addEventListener('input', choose);
-    board.addEventListener('change', draw);
-    choose();
-  }
+    board.querySelectorAll('.times li').forEach((li, i) => li.classList.toggle('now', i === now));
+    const next = times.findIndex((t) => t - 5 > minute);
+    const text = now >= 0
+      ? `Silent for ${PRAYERS[now]}. The sound comes back at ${clock(times[now]! - 5 + long)}.`
+      : next >= 0 ? `The sound is on. The phone goes silent for ${PRAYERS[next]} at ${clock(times[next]! - 5)}.` : 'The sound is on. The next prayer is Fajr, tomorrow.';
+    say(text);
+  };
+  const choose = () => {
+    day = new Date(Date.UTC(year, 0, 1 + Number(date.value)));
+    times = prayerMinutes(day);
+    const name = day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    $('#date-text').textContent = `Lahore, ${name}`;
+    date.setAttribute('aria-valuetext', name);
+    paint(date);
+    $('.times').innerHTML = times.map((t, i) => `<li>${PRAYERS[i]}<b>${clock(t)}</b></li>`).join('');
+    $('.quiet').innerHTML = '<rect y="0" height="300" />'.repeat(5);
+    $('.sky path').setAttribute('d', `M${Array.from({ length: 73 }, (_, i) => `${i * 20} ${top(sunHeight(day, i * 20)).toFixed(1)}`).join('L')}`);
+    draw();
+  };
+
+  let going = 0;
+  const stop = () => {
+    cancelAnimationFrame(going);
+    going = 0;
+    run.textContent = 'Let the day run';
+  };
+  run.addEventListener('click', () => {
+    if (going) return stop();
+    run.textContent = 'Stop';
+    const from = Number(slide.value) >= 1430 ? 0 : Number(slide.value);
+    let start = 0;
+    const step = (t: number) => {
+      start ||= t;
+      // One hour takes just under a second.
+      slide.value = String(Math.min(1439, from + Math.floor((t - start) / 15)));
+      draw();
+      if (Number(slide.value) >= 1439) stop();
+      else going = requestAnimationFrame(step);
+    };
+    going = requestAnimationFrame(step);
+  });
+  slide.addEventListener('input', () => (stop(), draw()));
+  date.addEventListener('input', choose);
+  board.addEventListener('change', draw);
+  choose();
 </script>

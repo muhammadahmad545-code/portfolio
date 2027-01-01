@@ -31,66 +31,64 @@
 </style>
 
 <script>
-  const board = document.querySelector<HTMLElement>('.pieces');
-  if (board) {
-    const cells = [...board.querySelectorAll<HTMLElement>('li')];
-    const start = board.querySelector<HTMLButtonElement>('[data-start]')!;
-    const cut = board.querySelector<HTMLButtonElement>('[data-cut]')!;
-    const say = (t: string) => { board.querySelector('.tell')!.textContent = t; };
-    const mb = (n: number) => `${n / 2} MB`;
-    // From amber to violet, like the strip.
-    cells.forEach((c, i) => c.style.setProperty('--c', `color-mix(in oklab, ${i < 20 ? '#ffb02e' : '#ef3b3b'}, ${i < 20 ? '#ef3b3b' : '#7a12b0'} ${(i % 20) * 5}%)`));
-    let done = 0;
-    let timer = 0;
-    let saved = 0;
+  import { board, $, say } from '../../demos/board';
 
-    const draw = () => {
-      cells.forEach((c, i) => c.classList.toggle('in', i < done));
-      board.querySelector('.left')!.textContent = done === 40 ? 'All sent' : `${mb(40 - done)} to send`;
-      board.querySelector('.got')!.textContent = `${mb(done)} received`;
-    };
-    const stop = () => {
-      clearInterval(timer);
-      timer = 0;
-      board.classList.remove('going');
-    };
-    const run = () => {
-      board.classList.add('going');
-      board.classList.remove('cut');
-      cells[done]?.classList.remove('lost');
-      cut.disabled = false;
-      timer = window.setInterval(() => {
-        done++;
-        draw();
-        if (done < 40) return;
-        stop();
-        cut.disabled = true;
-        start.disabled = false;
-        start.textContent = 'Send it again';
-        say(saved ? `Done. Starting again after each break would have cost ${mb(saved)} more.` : 'Done, without a break. Try again and cut the connection on the way.');
-      }, 260);
-    };
+  const cells = [...board.querySelectorAll<HTMLElement>('li')];
+  const start = $<HTMLButtonElement>('[data-start]');
+  const cut = $<HTMLButtonElement>('[data-cut]');
+  const mb = (n: number) => `${n / 2} MB`;
+  // From amber to violet, like the strip.
+  cells.forEach((c, i) => c.style.setProperty('--c', `color-mix(in oklab, ${i < 20 ? '#ffb02e' : '#ef3b3b'}, ${i < 20 ? '#ef3b3b' : '#7a12b0'} ${(i % 20) * 5}%)`));
+  let done = 0;
+  let timer = 0;
+  let saved = 0;
 
-    start.addEventListener('click', () => {
-      done = saved = 0;
+  const draw = () => {
+    cells.forEach((c, i) => c.classList.toggle('in', i < done));
+    $('.left').textContent = done === 40 ? 'All sent' : `${mb(40 - done)} to send`;
+    $('.got').textContent = `${mb(done)} received`;
+  };
+  const stop = () => {
+    clearInterval(timer);
+    timer = 0;
+    board.classList.remove('going');
+  };
+  const run = () => {
+    board.classList.add('going');
+    board.classList.remove('cut');
+    cells[done]?.classList.remove('lost');
+    cut.disabled = false;
+    timer = window.setInterval(() => {
+      done++;
       draw();
-      start.disabled = true;
-      say('Sending. The phone writes each piece to its storage at once.');
+      if (done < 40) return;
+      stop();
+      cut.disabled = true;
+      start.disabled = false;
+      start.textContent = 'Send it again';
+      say(saved ? `Done. Starting again after each break would have cost ${mb(saved)} more.` : 'Done, without a break. Try again and cut the connection on the way.');
+    }, 260);
+  };
+
+  start.addEventListener('click', () => {
+    done = saved = 0;
+    draw();
+    start.disabled = true;
+    say('Sending. The phone writes each piece to its storage at once.');
+    run();
+  });
+  cut.addEventListener('click', () => {
+    if (timer) {
+      stop();
+      board.classList.add('cut');
+      cells[done]!.classList.add('lost');
+      cut.textContent = 'Connect again';
+      say(`The connection is gone. Piece ${done + 1} was on its way and is lost. The phone keeps the ${done === 1 ? 'one' : done} it has.`);
+    } else {
+      cut.textContent = 'Cut the connection';
+      saved += done;
+      say(`The laptop asks what the phone already has, and goes on with piece ${done + 1}.`);
       run();
-    });
-    cut.addEventListener('click', () => {
-      if (timer) {
-        stop();
-        board.classList.add('cut');
-        cells[done]!.classList.add('lost');
-        cut.textContent = 'Connect again';
-        say(`The connection is gone. Piece ${done + 1} was on its way and is lost. The phone keeps the ${done === 1 ? 'one' : done} it has.`);
-      } else {
-        cut.textContent = 'Cut the connection';
-        saved += done;
-        say(`The laptop asks what the phone already has, and goes on with piece ${done + 1}.`);
-        run();
-      }
-    });
-  }
+    }
+  });
 </script>

@@ -12,7 +12,6 @@ import Pieces from '../components/demos/Pieces.astro';
 import Plates from '../components/demos/Plates.astro';
 import Rounds from '../components/demos/Rounds.astro';
 import TakeBack from '../components/demos/TakeBack.astro';
-import LightSwitch from '../components/LightSwitch.astro';
 import Links from '../components/Links.astro';
 import Page from '../layouts/Page.astro';
 import Picker from '../components/Picker.astro';
@@ -40,15 +39,7 @@ const demos: Record<string, typeof Plates> = {
 const Demo = demos[project.id]!;
 ---
 <Page title={`${project.name}, by Muhammad Ahmad`} description={story.about}>
-  <canvas id="stage" aria-hidden="true"></canvas>
-
-  <header class="top">
-    <a class="brand" href="/" title="To the main page"><img src="/logo.svg" alt="Muhammad Ahmad, to the main page" width="54" height="30" /></a>
-    <div class="tools">
-      <a class="back" href={back} title="Back to all projects on the main page">All work</a>
-      <LightSwitch />
-    </div>
-  </header>
+  <a slot="tools" class="pill link" href={back} title="Back to all projects on the main page">All work</a>
 
   <main id="main" data-project={project.id}>
     <section class="step first" data-scene={scenes.first} data-screens={screensOf(project)}>
@@ -141,9 +132,6 @@ const Demo = demos[project.id]!;
   .text p.what { font-size: 1.35rem; font-weight: 600; line-height: 1.35; margin-top: 1.4rem; max-width: 24rem; text-wrap: balance; }
   .first .made { max-width: 24rem; margin-top: 1.5rem; font-size: 1rem; }
 
-  .back { display: flex; align-items: center; padding: 0 0.95rem; border-radius: 10px; background: var(--panel); backdrop-filter: blur(10px); font-weight: 550; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
-  .back:hover { box-shadow: inset 0 0 0 2px var(--line); }
-
   ul { margin: 1.4rem 0 0; padding: 0; list-style: none; display: grid; gap: 1rem; font-size: 1.125rem; }
   .text li b { display: block; }
 
@@ -174,15 +162,6 @@ const Demo = demos[project.id]!;
     h1 { font-size: clamp(2.7rem, 13.2vw, 7rem); }
     .text p.what { font-size: 1.25rem; margin-top: 0.9rem; }
   }
-  @media (max-width: 27rem) {
-    .top { padding-inline: 0.75rem; }
-    .tools { gap: 0.35rem; }
-    .back { padding-inline: 0.7rem; }
-  }
-  @media (max-width: 23rem) {
-    .top { padding-inline: 0.5rem; }
-    .back { padding-inline: 0.5rem; font-size: 0.86rem; }
-  }
   @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
     .first .text { width: 41vw; }
     h1 { font-size: 2.6rem; }
@@ -194,8 +173,7 @@ const Demo = demos[project.id]!;
 </style>
 
 <script>
-  import { boot } from '../scene/boot';
+  import { remember } from '../memory';
   // The main page then shows this project when the visitor goes back.
-  sessionStorage.setItem('project', document.querySelector<HTMLElement>('main')!.dataset.project!);
-  boot();
+  remember('project', document.querySelector<HTMLElement>('main')!.dataset.project!);
 </script>
