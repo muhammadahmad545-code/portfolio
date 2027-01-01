@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 import { poses } from '../src/scene/poses';
 import { projects } from '../src/projects';
 import { stories } from '../src/stories';
@@ -131,4 +132,27 @@ test('every picture in the folder is used', () => {
   const used = JSON.stringify([projects, stories, poses(false)]);
   const files = readdirSync('public/screens').map((f) => f.replace('.webp', ''));
   expect(files.filter((f) => !used.includes(`"${f}"`))).toEqual([]);
+});
+
+test('on a phone the logo stands in the middle', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [[360, 740], [430, 932]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('#stage')).toHaveClass(/on/, { timeout: 45_000 });
+    const top = await page.locator('h1').evaluate((h1) => Math.round(h1.getBoundingClientRect().bottom));
+    // Only the strip: between the name and the devices that stand before it.
+    const shot = await page.screenshot({ clip: { x: 0, y: top, width, height: Math.round(height * 0.08) } });
+    const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let [left, right] = [info.width, 0];
+    for (let i = 0; i < data.length; i += info.channels) {
+      const colour = [data[i]!, data[i + 1]!, data[i + 2]!];
+      if (Math.max(...colour) - Math.min(...colour) < 60) continue;
+      const x = (i / info.channels) % info.width;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+    }
+    expect(right - left).toBeGreaterThan(width * 0.3);
+    expect(Math.abs((left + right) / 2 - info.width / 2)).toBeLessThan(width * 0.02);
+  }
 });

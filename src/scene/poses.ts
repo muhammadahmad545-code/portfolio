@@ -136,17 +136,20 @@ export function poses(tall: boolean): Record<string, Pose> {
   return {
     hero: {
       screens: HERO,
-      from: [-0.2, 1, 18],
-      look: [0.72, 1.92, 0],
-      box: [9.5, 5.3],
+      // On an upright screen the logo stands in the exact middle, with as much room left of the laptop as right of the phones.
+      from: [tall ? 0 : -0.2, 1, 18],
+      look: [tall ? 0 : 0.72, 1.92, 0],
+      box: [tall ? 9 : 9.5, 5.3],
       ribbon: LOGO,
       bar: 1,
-      laptop: { at: [-1.6, 0.02, 2.9], turn: [0, 0.3, 0], scale: 0.94, lid: 1.88 },
-      phones: [
-        { at: [2.72, 0.972, 3.2], turn: [-0.08, -0.14, 0], scale: 1.15 },
-        { at: [3.66, 0.972, 2.4], turn: [-0.08, -0.32, 0], scale: 1.15 },
-        { at: [4.5, 0.972, 1.6], turn: [-0.08, -0.48, 0], scale: 1.15 },
-      ],
+      laptop: { at: [tall ? -2.23 : -1.6, 0.02, 2.9], turn: [0, 0.3, 0], scale: tall ? 0.86 : 0.94, lid: 1.88 },
+      phones: tall
+        ? [phone(2.28, 3.2, -0.14, 1.05), phone(2.98, 2.4, -0.32, 1.05), phone(3.63, 1.6, -0.48, 1.05)]
+        : [
+            { at: [2.72, 0.972, 3.2], turn: [-0.08, -0.14, 0], scale: 1.15 },
+            { at: [3.66, 0.972, 2.4], turn: [-0.08, -0.32, 0], scale: 1.15 },
+            { at: [4.5, 0.972, 1.6], turn: [-0.08, -0.48, 0], scale: 1.15 },
+          ],
     },
     about: {
       screens: ['', '', '', ''],
