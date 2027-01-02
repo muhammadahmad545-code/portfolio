@@ -15,6 +15,9 @@
 html { font-size: max(100%, min(0.98vw, 1.75vh)); background: var(--bg); -webkit-text-size-adjust: 100%; }
 /* A link from another page jumps straight to its part. After that, the page glides. */
 html.arrived { scroll-behavior: smooth; }
+/* The background is one picture behind the whole page, softly fading by night. A plain colour on the page itself
+   is painted in blocks, and on some screens the blocks with words in them came out lighter than the empty ones. */
+body::before { content: ''; position: fixed; inset: 0 0 auto; height: 100lvh; z-index: -1; background: linear-gradient(var(--bg) 8%, var(--deep)); will-change: transform; pointer-events: none; }
 body { margin: 0; color: var(--ink); font: 400 1.0625rem/1.55 'Archivo', system-ui, sans-serif; overflow-x: clip; }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; text-underline-offset: 0.25em; text-decoration-thickness: 2px; text-decoration-color: var(--accent); }

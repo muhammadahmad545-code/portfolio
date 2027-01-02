@@ -7,6 +7,7 @@
 :root {
   color-scheme: light;
   --bg: #ffffff;
+  --deep: #ffffff;
   --ink: #18131f;
   --soft: #4a4456;
   --panel: rgb(240 240 243 / 0.88);
@@ -20,6 +21,7 @@
 :root[data-light='night'] {
   color-scheme: dark;
   --bg: #0c0b0f;
+  --deep: #050408;
   --ink: #f6f3f7;
   --soft: #b8b1be;
   --panel: rgb(33 30 39 / 0.86);
@@ -53,6 +55,7 @@
 
 /* The colours themselves fade, so every part of a page changes at the same moment. */
 @property --bg { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --deep { syntax: '<color>'; inherits: true; initial-value: #808080; }
 @property --ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
 @property --soft { syntax: '<color>'; inherits: true; initial-value: #808080; }
 @property --panel { syntax: '<color>'; inherits: true; initial-value: #808080; }
@@ -64,6 +67,6 @@
 @property --name1 { syntax: '<color>'; inherits: true; initial-value: #808080; }
 @property --name2 { syntax: '<color>'; inherits: true; initial-value: #808080; }
 @property --name3 { syntax: '<color>'; inherits: true; initial-value: #808080; }
-:root { transition: --bg 0.5s ease, --ink 0.5s ease, --soft 0.5s ease, --panel 0.5s ease, --glass 0.5s ease, --rim 0.5s ease, --line 0.5s ease, --accent 0.5s ease, --on-accent 0.5s ease, --name1 0.5s ease, --name2 0.5s ease, --name3 0.5s ease; }
+:root { transition: --bg 0.5s ease, --deep 0.5s ease, --ink 0.5s ease, --soft 0.5s ease, --panel 0.5s ease, --glass 0.5s ease, --rim 0.5s ease, --line 0.5s ease, --accent 0.5s ease, --on-accent 0.5s ease, --name1 0.5s ease, --name2 0.5s ease, --name3 0.5s ease; }
 /* Meanwhile no part fades on its own, or it would lag behind. */
 :root.changing :not(stop) { transition-property: transform, translate, opacity; }
