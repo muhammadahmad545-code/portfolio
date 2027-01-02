@@ -14,7 +14,7 @@ try {
   await page.goto(`http://localhost:${server.port}/`);
   // Nobody can press a button in a picture.
   await page.addStyleTag({ content: '.top, .skip, .hero .actions { display: none !important }' });
-  await page.waitForSelector('#stage.on');
+  await page.waitForSelector('canvas.on');
   await page.waitForTimeout(4000); // until the strip has opened
   const { size } = await sharp(await page.screenshot()).resize(1200).jpeg({ quality: 86, mozjpeg: true }).toFile(`${root}public/share.jpg`);
   console.log(`share.jpg: ${Math.round(size / 1024)} KB`);

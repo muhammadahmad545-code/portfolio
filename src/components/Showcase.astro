@@ -2,13 +2,15 @@
 import { projects, screensOf, type Project } from '../projects';
 import Links from './Links.astro';
 import Picker from './Picker.astro';
+import Shot from './Shot.astro';
 /** All projects of one kind: some with their own part, then the others to choose from. */
 interface Props { kind: Project['kind']; more: string; scene: string }
 const { kind, more, scene } = Astro.props;
 const all = projects.filter((p) => p.kind === kind);
+const large = all.filter((p) => p.scene);
 ---
-{all.filter((p) => p.scene).map((p) => (
-  <div id={p.id} class="step" data-scene={p.scene} data-screens={screensOf(p)}>
+{large.map((p, i) => (
+  <div id={p.id} class:list={['step', { flip: i % 2 }]}>
     <div class="text">
       <h3>{p.name}</h3>
       <p class="kind">{p.what}</p>
@@ -16,11 +18,13 @@ const all = projects.filter((p) => p.kind === kind);
       <p class="made">Built with {p.made}.</p>
       <Links links={p.links} of={p.name} />
     </div>
+    <Shot scene={p.scene!} screens={screensOf(p)} />
   </div>
 ))}
-<div id={`more-${kind}s`} class="step" data-scene={scene}>
+<div id={`more-${kind}s`} class:list={['step', { flip: large.length % 2 }]}>
   <div class="text">
     <h3>{more}</h3>
     <Picker scene={scene} label={`Choose one: ${more}`} items={all.filter((p) => !p.scene)} />
   </div>
+  <Shot scene={scene} />
 </div>

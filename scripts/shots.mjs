@@ -19,7 +19,7 @@ async function ownScreens() {
   const take = async (width, height, colorScheme) => {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme });
     await page.goto(`http://localhost:${site.port}/`);
-    await page.waitForSelector('#stage.on');
+    await page.waitForSelector('canvas.on');
     await page.waitForTimeout(4000); // until the strip has opened
     const png = await page.screenshot();
     await page.close();

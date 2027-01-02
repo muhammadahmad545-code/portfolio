@@ -86,7 +86,7 @@ for (const path of pages) {
     page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
     await page.setViewportSize({ width: 480, height: 360 });
     await page.goto(path);
-    await expect(page.locator('#stage')).toHaveClass(/on/, { timeout: 45_000 });
+    await expect(page.locator('canvas.on').first()).toBeAttached({ timeout: 45_000 });
     expect(errors).toEqual([]);
   });
 
@@ -139,7 +139,7 @@ test('on a phone the logo stands in the middle', async ({ page }) => {
   for (const [width, height] of [[360, 740], [430, 932]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    await expect(page.locator('#stage')).toHaveClass(/on/, { timeout: 45_000 });
+    await expect(page.locator('canvas.on').first()).toBeAttached({ timeout: 45_000 });
     const top = await page.locator('h1').evaluate((h1) => Math.round(h1.getBoundingClientRect().bottom));
     // Only the strip: between the name and the devices that stand before it.
     const shot = await page.screenshot({ clip: { x: 0, y: top, width, height: Math.round(height * 0.08) } });

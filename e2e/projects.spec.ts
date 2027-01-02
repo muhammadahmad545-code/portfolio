@@ -310,7 +310,7 @@ test('a link to a project opens at its part, and does not pull a visitor back', 
   // The 3D part arrives while the browser may still be on its way down the page.
   await page.route(/stage[^/]*\.js/, async (route) => { await new Promise((go) => setTimeout(go, 250)); await route.continue(); });
   await page.goto('/#relay');
-  await expect(page.locator('#stage.on')).toBeAttached();
+  await expect(page.locator('canvas.on').first()).toBeAttached();
   await expect(page.locator('#relay h2, #relay h3').first()).toBeInViewport();
 
   // The 3D part arrives late; by then the visitor has gone elsewhere.
@@ -326,6 +326,6 @@ test('a link to a project opens at its part, and does not pull a visitor back', 
   await page.mouse.wheel(0, -30_000);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   go();
-  await expect(page.locator('#stage.on')).toBeAttached();
+  await expect(page.locator('canvas.on').first()).toBeAttached();
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });

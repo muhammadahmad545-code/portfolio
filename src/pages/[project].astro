@@ -14,6 +14,7 @@ import Rounds from '../components/demos/Rounds.astro';
 import TakeBack from '../components/demos/TakeBack.astro';
 import Links from '../components/Links.astro';
 import Page from '../layouts/Page.astro';
+import Shot from '../components/Shot.astro';
 import Picker from '../components/Picker.astro';
 import '../styles/demos.css';
 import { ownLinks, place, projects, screensOf, type Project } from '../projects';
@@ -40,27 +41,30 @@ const Demo = demos[project.id]!;
 ---
 <Page title={`${project.name}, by Muhammad Ahmad`} description={story.about} header={{ part: `${project.kind}s`, back }}>
   <main id="main" data-project={project.id}>
-    <section class="step first" data-scene={scenes.first} data-screens={screensOf(project)}>
+    <section class="step first">
       <div class="text">
         <h1>{project.name}</h1>
         <p class="what">{project.line}</p>
         <Links links={ownLinks(project)} />
         <p class="made">Built with {project.made}.</p>
       </div>
+      <Shot scene={scenes.first} screens={screensOf(project)} />
     </section>
 
-    <section class="step" data-scene={scenes.problem} data-screens={story.pictures.problem.join()}>
+    <section class="step flip">
       <div class="text">
         <h2>The problem</h2>
         {story.problem.map((t) => <p>{t}</p>)}
       </div>
+      <Shot scene={scenes.problem} screens={story.pictures.problem.join()} />
     </section>
 
-    <section class="step" data-scene={scenes.people} data-screens={story.pictures.people.join()}>
+    <section class="step">
       <div class="text">
         <h2>Who it is for</h2>
         <ul>{story.people.map(([who, does]) => <li><b>{who}</b> {does}</li>)}</ul>
       </div>
+      <Shot scene={scenes.people} screens={story.pictures.people.join()} />
     </section>
 
     <section class="over" aria-labelledby="features-title">
@@ -75,11 +79,12 @@ const Demo = demos[project.id]!;
       </div>
     </section>
 
-    <section class="step" data-scene={scenes.screens}>
+    <section class="step flip">
       <div class="text">
         <h2>Look inside</h2>
         <Picker scene={scenes.screens} label="Choose a screen" items={story.screens} />
       </div>
+      <Shot scene={scenes.screens} />
     </section>
 
     <section class="over" aria-labelledby="demo-title">
@@ -90,11 +95,12 @@ const Demo = demos[project.id]!;
       <Demo />
     </section>
 
-    <section class="step" data-scene={scenes.hard} data-screens={story.pictures.hard.join()}>
+    <section class="step">
       <div class="text">
         <h2>The hard part</h2>
         {story.hard.map((t) => <p>{t}</p>)}
       </div>
+      <Shot scene={scenes.hard} screens={story.pictures.hard.join()} />
     </section>
 
     <section class="over" aria-labelledby="tech-title">
@@ -102,14 +108,15 @@ const Demo = demos[project.id]!;
       <dl>{story.tech.map(([name, text]) => <div><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
     </section>
 
-    <section class="step" data-scene={scenes.good} data-screens={story.pictures.good.join()}>
+    <section class="step flip">
       <div class="text">
         <h2>Good to know</h2>
         <ul>{story.good.map((t) => <li>{t}</li>)}</ul>
       </div>
+      <Shot scene={scenes.good} screens={story.pictures.good.join()} />
     </section>
 
-    <section class="step end" data-scene="contact" data-screens=",,,">
+    <section class="step end">
       <div class="text">
         <h2>Next: {next.name}</h2>
         <p>{next.line}</p>
@@ -119,14 +126,13 @@ const Demo = demos[project.id]!;
           <a href="/#contact">Write to me</a>
         </p>
       </div>
+      <Shot scene="contact" screens=",,," free />
     </section>
   </main>
 </Page>
 
 <style>
-  h1 { font-weight: 800; font-stretch: 122%; font-size: clamp(3rem, 6.2vw, 6.4rem); line-height: 0.9; letter-spacing: -0.045em; margin-left: -0.04em; }
-  .first { min-height: 100svh; }
-  .first .text { width: 36vw; max-width: 36rem; }
+  h1 { font-weight: 800; font-stretch: 122%; font-size: clamp(2.8rem, 4.5vw, 4.5rem); line-height: 0.92; text-wrap: balance; letter-spacing: -0.045em; margin-left: -0.04em; }
   .text p.what { font-size: 1.35rem; font-weight: 600; line-height: 1.35; margin-top: 1.4rem; max-width: 24rem; text-wrap: balance; }
   .first .made { max-width: 24rem; margin-top: 1.5rem; font-size: 1rem; }
 
@@ -153,12 +159,10 @@ const Demo = demos[project.id]!;
     dl > div { grid-template-columns: minmax(0, 1fr); font-size: 1.1rem; }
   }
   @media (max-aspect-ratio: 85/100) {
-    .first .text { width: 100%; max-width: 36rem; }
     h1 { font-size: clamp(2.7rem, 13.2vw, 7rem); }
     .text p.what { font-size: 1.25rem; margin-top: 0.9rem; }
   }
   @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
-    .first .text { width: 41vw; }
     h1 { font-size: 2.6rem; }
     .text p.what { font-size: 1.05rem; margin-top: 0.7rem; }
     .first .made { display: none; }

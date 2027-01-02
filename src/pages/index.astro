@@ -1,6 +1,7 @@
 ---
 import Go from '../components/Go.astro';
 import Page from '../layouts/Page.astro';
+import Shot from '../components/Shot.astro';
 import Showcase from '../components/Showcase.astro';
 import { github } from '../projects';
 const email = 'ahmadshafaqat545@gmail.com';
@@ -12,7 +13,8 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   description="Muhammad Ahmad builds websites and Android apps, from the screens to the server. Based in Lahore, Pakistan."
 >
   <main id="main">
-    <section class="hero" data-scene="hero">
+    <section class="hero">
+      <canvas class="stage" data-scene="hero" aria-hidden="true"></canvas>
       <h1><span>Muhammad</span> <span>Ahmad</span></h1>
       <div class="intro">
         <img class="me" src="/me/coffee.webp" alt="Drawing of Muhammad Ahmad with a cup of coffee" width="958" height="900" />
@@ -26,35 +28,38 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
       </div>
     </section>
 
-    <section id="about" class="step" data-scene="about" aria-labelledby="about-title">
+    <section id="about" class="step" aria-labelledby="about-title">
       <div class="text">
         <h2 id="about-title">About me</h2>
         <p>I live in Lahore and work as a software engineer. By day I help build a system for patient records.</p>
         <p>In my own time I build websites and Android apps. I designed and built every project on this page myself.</p>
       </div>
+      <Shot scene="about" />
     </section>
 
     <section id="websites" aria-labelledby="websites-title">
-      <div class="step" data-scene="chat-play" data-screens="gymverse-home,chat-phone-chat,,">
+      <div class="step wide">
         <div class="text">
           <h2 id="websites-title">Websites</h2>
           <p>Complete websites, from the pages you see to the server and the database behind them.</p>
         </div>
+        <Shot scene="chat-play" screens="gymverse-home,chat-phone-chat,," />
       </div>
       <Showcase kind="website" more="More websites" scene="websites" />
     </section>
 
     <section id="apps" aria-labelledby="apps-title">
-      <div class="step" data-scene="apps">
+      <div class="step wide">
         <div class="text">
           <h2 id="apps-title">Android apps</h2>
           <p>Small apps for everyday things. They are free, need no account, and save your data on your phone, not on a server.</p>
         </div>
+        <Shot scene="apps" />
       </div>
       <Showcase kind="app" more="More apps" scene="more" />
     </section>
 
-    <section id="experience" class="step" data-scene="experience" aria-labelledby="experience-title">
+    <section id="experience" class="step" aria-labelledby="experience-title">
       <div class="text">
         <h2 id="experience-title">Experience</h2>
         <h3 class="small">Associate Software Engineer</h3>
@@ -63,9 +68,10 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
         <h3 class="small">BS Software Engineering</h3>
         <p class="when">PUCIT, University of the Punjab. Graduated June 2025, CGPA 3.60.</p>
       </div>
+      <Shot scene="experience" free />
     </section>
 
-    <section id="skills" class="step" data-scene="skills" aria-labelledby="skills-title">
+    <section id="skills" class="step flip" aria-labelledby="skills-title">
       <div class="text">
         <h2 id="skills-title">What I work with</h2>
         <dl>
@@ -77,9 +83,10 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           <dt>Testing</dt><dd>Playwright, Jest, GitHub Actions</dd>
         </dl>
       </div>
+      <Shot scene="skills" free />
     </section>
 
-    <section id="contact" class="step end" data-scene="contact" aria-labelledby="end-title">
+    <section id="contact" class="step end" aria-labelledby="end-title">
       <div class="text">
         <h2 id="end-title">Let’s work together</h2>
         <p>I live in Lahore, Pakistan. Write to me about a job or a project.</p>
@@ -90,12 +97,15 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
           <Go to={github} name="GitHub" />
         </p>
       </div>
+      <Shot scene="contact" free />
     </section>
   </main>
 </Page>
 
 <style>
-  .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(5rem, 11svh, 7.5rem) var(--gutter) clamp(1.5rem, 5svh, 3rem); }
+  .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(5rem, 11svh, 7.5rem) var(--gutter) clamp(1.5rem, 5svh, 3rem); }
+  /* The picture of the first screen lies between the name and the introduction. */
+  .stage { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
   /* The name is wide enough to fill the page and stands behind the ribbon. */
   h1 { font-weight: 800; font-stretch: 125%; font-size: calc((100vw - 2 * var(--gutter)) / 11.5); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; text-align: center; position: relative; z-index: 0; }
   /* The second name has the colours of the strip. The space at the end keeps its last letter whole. */
@@ -107,11 +117,6 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   .role { font-weight: 700; font-size: 1.35rem; line-height: 1.2; text-wrap: balance; }
   .about { color: var(--soft); margin-top: 0.6rem; }
 
-  /* A menu link stops where the part is in the middle of the window. */
-  main [id] { scroll-margin-top: -12.5svh; }
-  main .end { scroll-margin-top: 0; }
-  @media (max-aspect-ratio: 85/100) { main [id] { scroll-margin-top: calc(30svh - var(--window)); } }
-
   .small { font-size: 1.3rem; font-stretch: 100%; letter-spacing: -0.01em; margin-top: 1.7rem; }
   .text p.when { color: var(--soft); margin-top: 0.25rem; font-size: 1rem; }
   .text .when + p { margin-top: 0.6rem; }
@@ -122,12 +127,13 @@ const linkedin = 'https://www.linkedin.com/in/muhammad-ahmad-2a76b9274/';
   @media (max-aspect-ratio: 85/100) {
     h1 { font-size: calc((100vw - 2 * var(--gutter)) / 7.05); padding-bottom: 0.16em; }
     h1 span { display: block; width: max-content; margin-inline: auto; }
-    /* The name stands in the window of the picture, the rest below it. */
-    .hero { display: block; padding-top: calc(var(--window) + 2.5svh); }
+    .stage { height: var(--window); }
+    /* The name and the picture stand at the top, the rest below them. */
+    .hero { --window: clamp(50svh, 80vw, 55svh); display: block; padding-top: calc(var(--window) + 2.5svh); }
     h1 { position: absolute; z-index: 3; inset-inline: var(--gutter); top: clamp(5rem, 11svh, 7.5rem); }
     /* Small enough that the button is still on the first screen. */
     .me { width: 17svh; margin-bottom: 0.8rem; }
-    .intro { max-width: none; z-index: 0; }
+    .intro { max-width: none; }
   }
 
   @media (max-aspect-ratio: 85/100) and (max-height: 700px) {

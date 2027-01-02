@@ -7,7 +7,7 @@ The website of Muhammad Ahmad, Full Stack Web and Mobile Engineer.
 [![This portfolio on a laptop by day and on a phone by night](shots/portfolio.webp)](https://muhammad-ahmad.pages.dev)
 
 - **Astro** sends each page as plain HTML, so it can be read before any script has loaded.
-- **Three.js** draws the logo as one real folded strip. While you scroll, the strip opens and becomes the stage for the devices.
+- **Three.js** draws the logo as one real folded strip. The same strip is also the backdrop of every project: each part of a page has its own 3D picture, which moves as it scrolls by.
 - The devices show real screens of the projects, filled with sample data.
 - Day or night and five colours change the complete website together: the strip, the logo, the buttons and the parts to try. All of them are in `src/styles/colours.css`, and a test measures that every text can be read in each one.
 
@@ -39,9 +39,9 @@ The pages and the 3D devices take it from there. `npm test` checks the order, th
 | Folder | What is in it |
 |---|---|
 | `src/pages` | The main page, the page of a project, and the page for a wrong address |
-| `src/layouts` | What every page has: the 3D picture, the header and the colours |
+| `src/layouts` | What every page has: the header, the colours and the start of the 3D pictures |
 | `src/components` | Parts that several pages use, and the parts to try in `demos` |
-| `src/scene` | The 3D picture: the strip, the devices, the light and the place of everything |
+| `src/scene` | The 3D pictures: the strip, the devices, the light and the place of everything |
 | `src/demos` | The rules behind the parts to try |
 | `public/screens`, `public/me` | Real screens of the projects, and the drawings of me |
 | `e2e` | The tests |

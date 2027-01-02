@@ -30,7 +30,7 @@ export class Studio {
   readonly sky = new HemisphereLight('#fff', '#fff', 1);
   readonly floor: Mesh<PlaneGeometry, ShadowMaterial>;
 
-  constructor(canvas: HTMLCanvasElement, options: { shadowSize?: number; keep?: boolean } = {}) {
+  constructor(canvas: HTMLCanvasElement | OffscreenCanvas, options: { shadowSize?: number; keep?: boolean } = {}) {
     this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: options.keep ?? false });
     this.renderer.setClearColor(0, 0);
     this.renderer.toneMapping = NeutralToneMapping;

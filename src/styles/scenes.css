@@ -1,39 +1,42 @@
-/* Pages with 3D pictures beside the text. Words and pictures never share a place, also not while the page moves:
-   the picture ends softly at `--edge`, to the right of all words. The 3D part sets it. */
-#stage { position: fixed; inset: 0; width: 100%; height: 100lvh; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; mask-image: linear-gradient(90deg, transparent var(--edge, 0px), #000 calc(var(--edge, 0px) + 3.5vw)); }
-#stage.on { opacity: 1; }
+/* Each part has its words and its own 3D picture side by side. Both stand in the page and scroll together,
+   so they can never cover each other. On a wide screen the sides change from part to part. */
+.shot { position: relative; height: clamp(20rem, 74svh, 50rem); border-radius: 30px; overflow: hidden; background: linear-gradient(var(--s5), var(--s3) 60%, var(--s1)); }
+.shot canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease; }
+.shot.free { overflow: visible; background: none; }
+/* Room for what reaches a little over the edge, such as a shadow. */
+.shot.free canvas { inset: -12% -7%; width: 114%; height: 124%; pointer-events: none; mask-image: linear-gradient(to right, transparent, #000 8% 92%, transparent); }
+main { overflow-x: clip; }
+canvas.on { opacity: 1 !important; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.4rem; margin-top: 1.4rem; font-weight: 550; }
 .button { background: var(--accent); color: var(--on-accent); text-decoration: none; padding: 0.85rem 1.35rem; border-radius: 10px; transition: transform 0.2s ease; }
 .button:hover { transform: translateY(-2px); }
 .button:active { transform: none; }
 
-.step { min-height: 125svh; display: flex; align-items: center; padding: 0 var(--gutter); position: relative; z-index: 2; }
-.text { width: min(24rem, 38vw); }
+.step { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 6rem); max-width: 104rem; min-height: 100svh; margin: 0 auto; padding: clamp(4.6rem, 11svh, 8rem) var(--gutter); }
+.step.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); }
+.step.flip > .text { order: 1; }
+/* The first part of a group: the words in the middle, and a picture over the full width. */
+.step.wide { grid-template-columns: minmax(0, 1fr); align-content: center; gap: clamp(1.5rem, 4svh, 3rem); }
+.step.wide .text { max-width: 40rem; margin: 0 auto; text-align: center; text-wrap: balance; }
+.step.wide .shot { height: clamp(16rem, 58svh, 42rem); }
 h2 { font-weight: 800; font-stretch: 118%; font-size: clamp(2.4rem, 4.4vw, 4.2rem); line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance; }
 h3 { font-weight: 750; font-stretch: 112%; font-size: clamp(1.8rem, 2.9vw, 2.7rem); line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
 .text p:not(.actions) { margin-top: 1rem; font-size: 1.125rem; }
 .text .made { color: var(--soft); }
 .text p.kind, .text h4.kind { margin-top: 0.7rem; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
 .text p.kind + p { margin-top: 0.4rem; }
-.end { min-height: 100svh; }
-/* A part that lies over the picture. */
-main > .over { position: relative; z-index: 3; background: var(--bg); padding: var(--space) var(--gutter); --space: clamp(5rem, 11svh, 8rem); --cover: calc(var(--bar) + 1.6rem); }
-/* Words disappear before they reach the bar at the top. */
-main > .over::before { content: ''; position: sticky; z-index: 2; top: 0; display: block; height: var(--cover); margin: calc(-1 * var(--space)) calc(-1 * var(--gutter)) calc(var(--space) - var(--cover)); background: linear-gradient(var(--bg) 72%, transparent); pointer-events: none; }
+main > .over { padding: clamp(5rem, 11svh, 8rem) max(var(--gutter), (100vw - 104rem) / 2 + var(--gutter)); }
 
-/* Upright screens: the picture has its own window at the top, and the words slide away under its edge. */
+/* Upright screens: the picture first, its words right below it. */
 @media (max-aspect-ratio: 85/100) {
-  :root { --window: clamp(50svh, 80vw, 55svh); }
-  #stage { height: var(--window); z-index: 2; mask-image: linear-gradient(#000 calc(100% - 2.2rem), transparent calc(100% - 1.2rem)); }
-  /* Behind the picture and before the words. The picture ends where the words begin to show. */
-  #stage.on ~ main::before { content: ''; position: fixed; z-index: 1; inset: 0 0 auto; height: var(--window); background: linear-gradient(var(--bg) calc(100% - 1.2rem), transparent); pointer-events: none; }
-  .step { z-index: 0; min-height: 0; align-items: flex-start; padding-top: 30svh; }
-  .step:has(+ .over) { padding-bottom: 8svh; }
-  main > .step:first-child, main > .over + .step { padding-top: calc(var(--window) + 2.5svh); }
-  .end { min-height: 85svh; }
-  main > .step:first-child, main > .over + .end { min-height: 100svh; }
-  .text { width: 100%; max-width: 36rem; }
+  .step, .step.flip, .step.wide { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; min-height: 0; padding-block: 3.2rem; }
+  .step.flip > .text { order: 0; }
+  .step > .shot, .step.wide .shot { order: -1; height: min(88vw, 52svh); border-radius: 24px; }
+  .step.wide .text { text-align: left; margin: 0; }
+  .text { max-width: 36rem; }
+  main > .step:first-child { padding-top: calc(var(--bar) + 2.2rem); }
+  main [id] { scroll-margin-top: calc(var(--bar) - 1rem); }
 }
 
 @media (max-width: 27rem) {
@@ -44,9 +47,9 @@ main > .over::before { content: ''; position: sticky; z-index: 2; top: 0; displa
 /* A phone held sideways: everything a little closer together. */
 @media (max-height: 480px) and (min-aspect-ratio: 85/100) {
   :root { --bar: 3rem; }
-  .step { padding-top: 3.6rem; }
-  main > .over { --space: 4.8rem; }
-  .text { width: 43vw; }
+  .step, .step.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-block: 4rem 1rem; gap: 1.6rem; }
+  .step.wide { grid-template-columns: minmax(0, 1fr); }
+  .shot, .step.wide .shot { height: 74svh; border-radius: 20px; }
   .actions { margin-top: 0.9rem; gap: 0.6rem 1.1rem; }
   .button { padding: 0.65rem 1rem; }
   h2, h3 { font-size: 1.6rem; }

@@ -4,7 +4,7 @@ import '../styles/global.css';
 import '../styles/scenes.css';
 import Header from '../components/Header.astro';
 import font from '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2?url';
-/** Every page: the 3D picture and the bar at the top. What the bar needs to know is in `header`. Search engines leave out a `hidden` page. */
+/** Every page: the bar at the top, and what draws the 3D pictures. What the bar needs to know is in `header`. Search engines leave out a `hidden` page. */
 interface Props { title: string; description: string; hidden?: boolean; header?: { home?: boolean; part?: string; back?: string } }
 const { title, description, hidden = false, header } = Astro.props;
 const address = new URL(Astro.url.pathname, Astro.site);
@@ -44,8 +44,6 @@ const address = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <canvas id="stage" aria-hidden="true"></canvas>
-
     <Header {...header} />
 
     <slot />
@@ -53,6 +51,15 @@ const address = new URL(Astro.url.pathname, Astro.site);
     <script>
       import { boot } from '../scene/boot';
       boot();
+
+      // Chrome ignores a link while the page is still gliding to another one. So the first glide ends before the next begins.
+      addEventListener('click', (e) => {
+        const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+        if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        scrollTo({ top: scrollY, behavior: 'instant' });
+        requestAnimationFrame(() => location.assign(link.href));
+      });
     </script>
   </body>
 </html>

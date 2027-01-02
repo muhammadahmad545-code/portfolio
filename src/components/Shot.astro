@@ -1,0 +1,7 @@
+---
+/** A 3D picture. It stands in the page like any other picture and scrolls with its words.
+ * With `free` there is nothing behind the strip; otherwise the strip fills the whole picture. */
+interface Props { scene: string; screens?: string; free?: boolean }
+const { scene, screens, free = false } = Astro.props;
+---
+<div class:list={['shot', { free }]}><canvas data-scene={scene} data-screens={screens} data-room={free ? 'wide' : undefined} aria-hidden="true"></canvas></div>

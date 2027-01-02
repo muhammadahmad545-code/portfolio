@@ -1,9 +1,10 @@
 ---
+import Shot from '../components/Shot.astro';
 import Page from '../layouts/Page.astro';
 ---
 <Page title="Page not found, Muhammad Ahmad" description="This address leads nowhere." hidden>
   <main id="main">
-    <section class="step end" data-scene="contact" data-screens=",,,">
+    <section class="step end">
       <div class="text">
         <h1>Page not found</h1>
         <p>This address leads nowhere. Everything starts on the main page.</p>
@@ -12,6 +13,7 @@ import Page from '../layouts/Page.astro';
           <a href="/#websites">All work</a>
         </p>
       </div>
+      <Shot scene="contact" screens=",,," free />
     </section>
   </main>
 </Page>
