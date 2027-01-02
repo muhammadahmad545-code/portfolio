@@ -42,6 +42,7 @@ The pages and the 3D devices take it from there. `npm test` checks the order, th
 | `src/layouts` | What every page has: the header, the colours and the start of the 3D pictures |
 | `src/components` | Parts that several pages use, and the parts to try in `demos` |
 | `src/scene` | The 3D pictures: the strip, the devices, the light and the place of everything |
+| `src/effects` | The bulb on the first screen that changes day and night, and the hot coals at the end |
 | `src/demos` | The rules behind the parts to try |
 | `public/screens`, `public/me` | Real screens of the projects, and the drawings of me |
 | `e2e` | The tests |

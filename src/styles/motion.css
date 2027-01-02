@@ -18,6 +18,7 @@
 }
 @keyframes rise { from { opacity: 0; transform: translateY(2rem); } }
 @keyframes unveil { from { clip-path: inset(-10% -10% 100%); transform: translateY(65%); } to { clip-path: inset(-10% -10% -25%); } }
+@keyframes appear { from { opacity: 0; } }
 @keyframes draw { from { scale: 0 1; } }
 @keyframes grow { from { transform: scale(0.84); border-radius: 64px; } }
 
