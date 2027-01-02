@@ -21,14 +21,26 @@ export interface RibbonShape {
   x: number;
   y: number;
   z: number;
+  /** Radius of the four corners of the strip. Without it they are square. */
+  round?: number;
 }
 
-const FLAT = 6;
+/** A strip that is not coloured part by part: these of the eight colours, evenly along it. It also shines a little. */
+export interface Blend {
+  order: number[];
+  along: RibbonShape;
+}
+
+const FLAT = 16;
 const BEND = 26;
 const RINGS = FLAT * 4 + BEND * 3 + 1;
 
 // Corners of the cross section, going round, with a small bevel.
 const SIDES = 8;
+/** The end of the strip: its upper bevel, the edge itself and the lower bevel. */
+const END = [0, 1, 2, 3, 0, 3, 4, 7, 7, 4, 5, 6];
+const BODY = RINGS * SIDES * 2;
+const VERTS = BODY + END.length * 2;
 
 export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
   private readonly pos: BufferAttribute;
@@ -37,14 +49,13 @@ export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
   private goal: Float32Array;
 
   /** `colours` are two for each of the four parts. */
-  constructor(colours: string[]) {
-    const verts = RINGS * SIDES * 2;
+  constructor(colours: string[], private readonly blend?: Blend) {
     const geometry = new BufferGeometry();
-    const pos = new BufferAttribute(new Float32Array(verts * 3), 3).setUsage(DynamicDrawUsage);
-    const nor = new BufferAttribute(new Float32Array(verts * 3), 3).setUsage(DynamicDrawUsage);
+    const pos = new BufferAttribute(new Float32Array(VERTS * 3), 3).setUsage(DynamicDrawUsage);
+    const nor = new BufferAttribute(new Float32Array(VERTS * 3), 3).setUsage(DynamicDrawUsage);
     geometry.setAttribute('position', pos);
     geometry.setAttribute('normal', nor);
-    const goal = ringColours(colours);
+    const goal = ringColours(colours, blend);
     const col = new BufferAttribute(goal.slice(), 3).setUsage(DynamicDrawUsage);
     geometry.setAttribute('color', col);
 
@@ -59,16 +70,21 @@ export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
       }
     }
     // Close both ends.
-    for (const r of [0, RINGS - 1]) {
-      for (let s = 1; s < SIDES - 1; s++) {
-        const base = r * SIDES * 2;
-        if (r === 0) index.push(base, base + (s + 1) * 2, base + s * 2);
-        else index.push(base, base + s * 2, base + (s + 1) * 2);
-      }
+    for (let q = 0; q < END.length * 2; q += 4) {
+      const a = BODY + q;
+      if (q < END.length) index.push(a, a + 2, a + 1, a, a + 3, a + 2);
+      else index.push(a, a + 1, a + 2, a, a + 2, a + 3);
     }
     geometry.setIndex(index);
 
     super(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0 }));
+    if (blend) {
+      // Its own light keeps the colours clear where the strip throws a shadow on itself.
+      this.material.onBeforeCompile = (s) => {
+        s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * 0.2;');
+      };
+      this.material.customProgramCacheKey = () => 'shine';
+    }
     this.pos = pos;
     this.nor = nor;
     this.col = col;
@@ -80,7 +96,7 @@ export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
 
   /** New colours. `fade` then brings them in. */
   paint(colours: string[]): void {
-    this.goal = ringColours(colours);
+    this.goal = ringColours(colours, this.blend);
   }
 
   /** Moves part of the way to the chosen colours. 1 is all of it. */
@@ -96,15 +112,16 @@ export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
     let s = 0;
     let angle = p.start;
     let ring = 0;
+    const all = length(p);
 
-    this.ring(ring++, p, s, y, z, angle);
+    this.ring(ring++, p, s, y, z, angle, all);
     for (let part = 0; part < 4; part++) {
-      const step = p.parts[part] / FLAT;
       for (let i = 0; i < FLAT; i++) {
+        const step = p.parts[part] * (reach(p, part, i + 1) - reach(p, part, i));
         y += Math.cos(angle) * step;
         z -= Math.sin(angle) * step;
         s += step;
-        this.ring(ring++, p, s, y, z, angle);
+        this.ring(ring++, p, s, y, z, angle, all);
       }
       if (part === 3) break;
       const turn = p.bends[part] / BEND;
@@ -114,22 +131,46 @@ export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
         z -= Math.sin(angle + turn / 2) * arc;
         angle += turn;
         // Bends do not lean, so their edge stays level as in the logo.
-        this.ring(ring++, p, s, y, z, angle);
+        this.ring(ring++, p, s, y, z, angle, all);
       }
     }
+    this.ends(!!p.round, angle, p.start);
     this.pos.needsUpdate = true;
     this.nor.needsUpdate = true;
   }
 
-  private ring(r: number, p: RibbonShape, s: number, y: number, z: number, angle: number): void {
+  /** Both ends take the corners of the first and the last ring. Round ones have a bevel here too. */
+  private ends(round: boolean, last: number, first: number): void {
+    for (let i = 0; i < END.length * 2; i++) {
+      const start = i < END.length;
+      const corner = END[i % END.length]!;
+      const from = ((start ? 0 : RINGS - 1) * SIDES + corner) * 2;
+      this.pos.copyAt(BODY + i, this.pos, from);
+      this.nor.copyAt(BODY + i, this.nor, from);
+      if (!round) continue;
+      const angle = start ? first : last;
+      const out = start ? -1 : 1;
+      const up = [0.7, 0, -0.7][Math.floor((i % END.length) / 4)]!;
+      const on = Math.sqrt(1 - up * up) * out;
+      this.nor.setXYZ(BODY + i, 0, on * Math.cos(angle) + up * Math.sin(angle), -on * Math.sin(angle) + up * Math.cos(angle));
+    }
+  }
+
+  private ring(r: number, p: RibbonShape, s: number, y: number, z: number, angle: number, all: number): void {
     const cx = p.x + s * p.lean;
-    const hw = p.width / 2;
+    const [inset, slope] = corner(p.round ?? 0, s, all);
+    const hw = p.width / 2 - inset;
     const ht = p.thickness / 2;
     const bevel = ht * 0.55;
     // Outward direction of the front face.
     const ny = Math.sin(angle);
     const nz = Math.cos(angle);
-    const across = [-hw, -hw + bevel, hw - bevel, hw, hw, hw - bevel, -hw + bevel, -hw];
+    // The bevel goes inwards from the edge, which at a round corner is partly along the strip.
+    const inner = hw - bevel * Math.cos(slope);
+    const along = bevel * Math.sin(slope);
+    const dy = along * Math.cos(angle);
+    const dz = -along * Math.sin(angle);
+    const across = [-hw, -inner, inner, hw, hw, inner, -inner, -hw];
     const out = [ht - bevel, ht, ht, ht - bevel, bevel - ht, -ht, -ht, bevel - ht];
 
     for (let i = 0; i < SIDES; i++) {
@@ -138,21 +179,50 @@ export class Ribbon extends Mesh<BufferGeometry, MeshStandardMaterial> {
       const ao = out[i]!;
       const bx = across[j]!;
       const bo = out[j]!;
+      const am = i % 4 === 1 || i % 4 === 2 ? 1 : 0;
+      const bm = j % 4 === 1 || j % 4 === 2 ? 1 : 0;
       // Every side has its own two corners, so the edges stay crisp.
-      const len = Math.hypot(bx - ax, bo - ao) || 1;
-      const nx = -(bo - ao) / len;
-      const no = (bx - ax) / len;
+      const wide = am === bm ? bx - ax : (i < 4 ? bevel : -bevel);
+      const len = Math.hypot(wide, bo - ao) || 1;
+      const side = -(bo - ao) / len;
+      // At a round corner the edge turns towards the end of the strip.
+      const nx = side * Math.cos(slope);
+      const end = -Math.abs(side) * Math.sin(slope);
+      const ey = end * Math.cos(angle);
+      const ez = -end * Math.sin(angle);
+      const no = wide / len;
       const v = (r * SIDES + i) * 2;
-      this.pos.setXYZ(v, cx + ax, y + ao * ny, z + ao * nz);
-      this.pos.setXYZ(v + 1, cx + bx, y + bo * ny, z + bo * nz);
-      this.nor.setXYZ(v, nx, no * ny, no * nz);
-      this.nor.setXYZ(v + 1, nx, no * ny, no * nz);
+      this.pos.setXYZ(v, cx + ax, y + ao * ny + am * dy, z + ao * nz + am * dz);
+      this.pos.setXYZ(v + 1, cx + bx, y + bo * ny + bm * dy, z + bo * nz + bm * dz);
+      this.nor.setXYZ(v, nx, no * ny + ey, no * nz + ez);
+      this.nor.setXYZ(v + 1, nx, no * ny + ey, no * nz + ez);
     }
   }
 }
 
-function ringColours(colours: string[]): Float32Array {
-  const out = new Float32Array(RINGS * SIDES * 2 * 3);
+/** The straight parts together, which is what `s` counts. Round corners fit on the first and the last of them. */
+function length(p: RibbonShape): number {
+  return p.parts.reduce((sum, v) => sum + v, 0);
+}
+
+/** How far along a straight part its rings are. Towards a round end they stand closer together. */
+function reach(p: RibbonShape, part: number, i: number): number {
+  const t = i / FLAT;
+  if (!p.round || part % 3) return t;
+  return part ? Math.sin((t * Math.PI) / 2) : 1 - Math.cos((t * Math.PI) / 2);
+}
+
+/** How much narrower the strip is near its ends, and how far its edge has turned there. */
+function corner(r: number, s: number, all: number): [number, number] {
+  const first = s < all / 2;
+  const d = Math.max(0, first ? s : all - s);
+  if (d >= r) return [0, 0];
+  const turn = Math.asin((r - d) / r);
+  return [r - r * Math.cos(turn), first ? turn : -turn];
+}
+
+function ringColours(colours: string[], blend?: Blend): Float32Array {
+  const out = new Float32Array(VERTS * 3);
   const c = new Color();
   const from = new Color();
   const to = new Color();
@@ -161,6 +231,22 @@ function ringColours(colours: string[]): Float32Array {
     for (let i = 0; i < SIDES * 2; i++) c.toArray(out, (ring * SIDES * 2 + i) * 3);
     ring++;
   };
+  if (blend) {
+    const { order, along } = blend;
+    const way = [0];
+    for (let part = 0; part < 4; part++) {
+      const at = way.at(-1)!;
+      for (let i = 1; i <= FLAT; i++) way.push(at + along.parts[part]! * reach(along, part, i));
+      if (part < 3) for (let i = 1; i <= BEND; i++) way.push(at + along.parts[part]! + (Math.abs(along.bends[part]!) * along.radii[part]! * i) / BEND);
+    }
+    for (const s of way) {
+      const t = (s / way.at(-1)!) * (order.length - 1);
+      const k = Math.min(order.length - 2, Math.floor(t));
+      c.lerpColors(from.set(colours[order[k]!]!), to.set(colours[order[k + 1]!]!), t - k);
+      put();
+    }
+    return withEnds(out);
+  }
   put();
   for (let part = 0; part < 4; part++) {
     from.set(colours[part * 2]!);
@@ -183,5 +269,11 @@ function ringColours(colours: string[]): Float32Array {
       put();
     }
   }
+  return withEnds(out);
+}
+
+/** The ends have the colour of the strip next to them. */
+function withEnds(out: Float32Array): Float32Array {
+  for (let i = 0; i < END.length * 2; i++) out.copyWithin((BODY + i) * 3, i < END.length ? 0 : (BODY - 1) * 3, (i < END.length ? 1 : BODY) * 3);
   return out;
 }

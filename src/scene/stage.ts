@@ -26,6 +26,7 @@ function mixShape(a: RibbonShape, b: RibbonShape, t: number): RibbonShape {
     x: mix(a.x, b.x, t),
     y: mix(a.y, b.y, t),
     z: mix(a.z, b.z, t),
+    round: b.round,
   };
 }
 
@@ -139,7 +140,7 @@ export class Stage {
       const pose = all[name]!;
       const wanted = screens ?? pose.screens;
       const files = filesOf(wanted, options.light);
-      const ribbon = new Ribbon(options.colours);
+      const ribbon = new Ribbon(options.colours, pose.blend);
       this.studio.scene.add(ribbon);
       return { canvas, name, wanted, files, screens: files, before: files, choices: [], pose, ribbon, sticker: 0, w: 0, h: 0, at: 1, goal: 1, near: false, seen: false, drawn: false, turns: [1, 1, 1, 1] };
     });

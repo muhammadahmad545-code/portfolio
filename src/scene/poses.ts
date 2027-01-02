@@ -1,4 +1,4 @@
-import type { RibbonShape } from './ribbon';
+import type { Blend, RibbonShape } from './ribbon';
 
 export type Screens = [string, string, string, string];
 type V3 = [number, number, number];
@@ -30,6 +30,8 @@ export interface Pose {
   ribbon: RibbonShape;
   /** The shape the strip has before the picture is in view. */
   before?: RibbonShape;
+  /** Colours that run evenly along the strip. */
+  blend?: Blend;
   bar: number;
   laptop: LaptopPose;
   phones: [DevicePose, DevicePose, DevicePose];
@@ -91,18 +93,19 @@ const STUDIO: RibbonShape = { ...BACKDROP, parts: [7.6, 2, 2.8, 14], bends: [0, 
 /** And once more, with the wall in the middle colours. */
 const ROOM: RibbonShape = { ...BACKDROP, parts: [10, 2.4, 3.6, 12], bends: [0, -HALF / 2, 0], radii: [0.5, 1.5, 0.5] };
 
-/** Two steps going up. */
-const STEPS: RibbonShape = {
-  parts: [2.3, 1.45, 2.1, 2.5],
-  bends: [-HALF / 2, HALF / 2, -HALF / 2],
-  radii: [0.2, 0.2, 0.2],
-  width: 5,
-  thickness: 0.09,
+/** A wave: along the floor, up in one large curve, and over the head. */
+const WAVE: RibbonShape = {
+  parts: [1.35, 0.35, 0.02, 0.5],
+  bends: [-HALF * 0.5, -HALF * 0.29, -HALF * 0.29],
+  radii: [1.75, 1.55, 1.55],
+  width: 5.3,
+  thickness: 0.15,
   lean: 0,
   start: HALF / 2,
   x: 0,
-  y: 0.05,
-  z: 2.4,
+  y: 0.075,
+  z: 1.75,
+  round: 0.5,
 };
 
 /** Folded to and fro, standing like a paper screen. */
@@ -307,15 +310,16 @@ export function poses(tall: boolean): Record<string, Pose> {
     },
     experience: {
       screens: ['', '', '', ''],
-      from: [-7.5, 4.6, 12],
-      look: [0, tall ? 1.8 : 2, 0],
-      box: [7.4, tall ? 7.1 : 6.8],
-      ribbon: STEPS,
-      before: mostly(STEPS, 0.75),
+      from: [-3.3, 1.3, 9.35],
+      look: [0.05, 1.68, 0],
+      box: tall ? [6.1, 5.7] : [6.4, 4.8],
+      ribbon: WAVE,
+      before: mostly(WAVE, 0.5),
+      blend: { order: [0, 1, 2, 4, 5, 6, 7], along: WAVE },
       bar: 0,
       laptop: gone,
       phones: [awayLeft, away, away],
-      sticker: { name: 'code', at: [-0.3, 1.71, -0.95], turn: 0, size: 1.35, max: 2.75 },
+      sticker: { name: 'code', at: [-0.5, 0.15, 0.45], turn: -0.19, size: 3, max: 2.85 },
     },
     skills: {
       screens: ['', '', '', ''],
