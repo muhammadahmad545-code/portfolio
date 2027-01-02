@@ -181,6 +181,8 @@ test('on a phone the logo stands in the middle', async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await expect(page.locator('canvas.on').first()).toBeAttached({ timeout: 45_000 });
+    // The bulb hangs beside the logo and has colours too.
+    await page.locator('.bulb').evaluate((bulb: HTMLElement) => { bulb.style.visibility = 'hidden'; });
     const top = await page.locator('h1').evaluate((h1) => Math.round(h1.getBoundingClientRect().bottom));
     // Only the strip: between the name and the devices that stand before it.
     const shot = await page.screenshot({ clip: { x: 0, y: top, width, height: Math.round(height * 0.08) } });
