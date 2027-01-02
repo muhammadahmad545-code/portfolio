@@ -319,7 +319,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       bar: 0,
       laptop: gone,
       phones: [awayLeft, away, away],
-      sticker: { name: 'code', at: [-0.5, 0.15, 0.45], turn: -0.19, size: 3, max: 2.85 },
+      sticker: { name: 'code', at: [-0.3, 0.15, 0.45], turn: -0.19, size: 1.25, max: 2.3 },
     },
     skills: {
       screens: ['', '', '', ''],
