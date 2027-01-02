@@ -1,6 +1,6 @@
 /**
  * All projects, in the order of the main page. The project pages lead to each other in the same order.
- * To add one: put its real screens in `public/screens`, add it here,
+ * To add one: put its real screens in `public/screens` (by day and by night, see `scene/screens.ts`), add it here,
  * write its page in `stories.ts`, and add its part to try in `components/demos`.
  */
 export interface Project extends Choice {
@@ -98,14 +98,14 @@ export const projects: Project[] = [
     line: 'The front desk of a gym, on one phone.',
     text: 'It keeps members, fees and visits, shows who is late, and writes the payment reminders in English or Urdu.',
     made: 'Flutter and SQLite',
-    links: app('gymdesk'), phones: ['gymdesk-member', 'gymdesk-reminders', 'gymdesk-analytics-dark'],
+    links: app('gymdesk'), phones: ['gymdesk-member', 'gymdesk-reminders', 'gymdesk-analytics'],
   },
   {
     id: 'plania', name: 'Plania', kind: 'app', what: 'A daily planner',
     line: 'Your whole day on one screen.',
     text: 'Tasks, habits, notes, a calendar, expenses and a focus timer in one app. The first screen shows what matters today.',
     made: 'Flutter, SQLite and Kotlin',
-    links: app('plania'), phones: ['plania-home', 'plania-calendar', 'plania-tasks-dark'],
+    links: app('plania'), phones: ['plania-home', 'plania-calendar', 'plania-tasks'],
   },
   {
     id: 'clocked', name: 'Clocked', kind: 'app', what: 'Screen time',

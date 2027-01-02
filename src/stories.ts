@@ -64,7 +64,7 @@ export const stories: Record<string, Story> = {
     screens: [
       web('groups', 'Group', 'Everything in one place', 'Messages, an event, a checklist and the people in the group.', 'chat-chat', 'chat-phone-chat'),
       web('play', 'Play', 'Play and split a bill', 'Four in a row runs inside the chat, and the server checks every move.', 'chat-play', 'chat-phone-chats'),
-      web('call', 'Call', 'Voice and video', 'Sound and picture go straight from one browser to the other.', 'chat-chat-dark', 'chat-phone-call'),
+      web('call', 'Call', 'Voice and video', 'Sound and picture go straight from one browser to the other.', 'chat-direct', 'chat-phone-call'),
       web('discover', 'Discover', 'Find a group', 'Look through the public groups and join one.', 'chat-discover', 'chat-phone-chat'),
       web('status', 'Status', 'For 24 hours', 'A text or a picture for the people you write with.', 'chat-status', 'chat-phone-chats'),
       web('stickers', 'Stickers', 'Make your own', 'Use the ready ones, or make a sticker from a picture or a drawing.', 'chat-stickers', 'chat-phone-chat'),
@@ -284,7 +284,7 @@ export const stories: Record<string, Story> = {
     ],
     screens: [
       app('chats', 'Chats', 'Your chats', 'Friends and groups, with the last message and what is new.', 'nearchat-chats', 'nearchat-chat', 'nearchat-group'),
-      app('chat', 'Chat', 'One friend', 'Each message says whether it is on its way or has arrived.', 'nearchat-chat', 'nearchat-chat-dark', 'nearchat-chats'),
+      app('chat', 'Chat', 'One friend', 'Each message says whether it is on its way or has arrived.', 'nearchat-chat', 'nearchat-chats', 'nearchat-group'),
       app('nearby', 'Nearby', 'Who is here', 'The phones around you, and a room for everyone.', 'nearchat-nearby', 'nearchat-chats', 'nearchat-sos'),
       app('sos', 'Help', 'Call for help', 'Hold the button for three seconds. Nearchat phones nearby get your call, and your position if GPS finds it.', 'nearchat-sos', 'nearchat-nearby', 'nearchat-group'),
     ],
@@ -306,7 +306,7 @@ export const stories: Record<string, Story> = {
       'The help button reaches Nearchat phones nearby. In an emergency, also call the emergency number.',
       'For a call or the walkie-talkie, stay close enough for the phones to reach each other directly.',
     ],
-    pictures: { problem: three('nearchat-nearby', 'nearchat-chats', 'nearchat-chat-dark'), people: one('nearchat-sos'), hard: three('nearchat-chat', 'nearchat-group', 'nearchat-chats'), good: three('nearchat-chats', 'nearchat-nearby', 'nearchat-group') },
+    pictures: { problem: three('nearchat-nearby', 'nearchat-chats', 'nearchat-chat'), people: one('nearchat-sos'), hard: three('nearchat-chat', 'nearchat-group', 'nearchat-chats'), good: three('nearchat-chats', 'nearchat-nearby', 'nearchat-group') },
   },
 
   relay: {
@@ -328,10 +328,10 @@ export const stories: Record<string, Story> = {
       ['Everyday', ['A history with search', 'Open Receive with one tap from the quick settings', LOOK, UPDATES]],
     ],
     screens: [
-      app('home', 'Home', 'Send or receive', 'Two big buttons, and what you moved this week.', 'relay-home-dark', 'relay-receive', 'relay-history'),
-      app('receive', 'Receive', 'Show the code', 'The other phone scans it, and the two are connected.', 'relay-receive', 'relay-receiving', 'relay-home-dark'),
+      app('home', 'Home', 'Send or receive', 'Two big buttons, and what you moved this week.', 'relay-home', 'relay-receive', 'relay-history'),
+      app('receive', 'Receive', 'Show the code', 'The other phone scans it, and the two are connected.', 'relay-receive', 'relay-receiving', 'relay-home'),
       app('on-the-way', 'On the way', 'Four files', 'How far each file is, and how long it still takes.', 'relay-receiving', 'relay-history', 'relay-receive'),
-      app('history', 'History', 'Find it again', 'Search the files you sent and received. The list stays on this phone.', 'relay-history', 'relay-home-dark', 'relay-receiving'),
+      app('history', 'History', 'Find it again', 'Search the files you sent and received. The list stays on this phone.', 'relay-history', 'relay-home', 'relay-receiving'),
     ],
     demo: { title: 'break the connection', text: 'A file travels in small pieces. Start sending, cut the connection, and connect again. It goes on with the next piece, not from the start. In the app this works for short breaks.' },
     hard: [
@@ -351,7 +351,7 @@ export const stories: Record<string, Story> = {
       'For the laptop page, use a network you trust, such as your home. If a public Wi-Fi blocks the connection, a hotspot helps.',
       'Show your code only to the other person, because whoever has it can connect. It is new every time.',
     ],
-    pictures: { problem: three('relay-receive', 'relay-home-dark', 'relay-history'), people: one('relay-receiving'), hard: three('relay-receiving', 'relay-receive', 'relay-home-dark'), good: three('relay-home-dark', 'relay-receiving', 'relay-history') },
+    pictures: { problem: three('relay-receive', 'relay-home', 'relay-history'), people: one('relay-receiving'), hard: three('relay-receiving', 'relay-receive', 'relay-home'), good: three('relay-home', 'relay-receiving', 'relay-history') },
   },
 
   gymdesk: {
@@ -377,7 +377,7 @@ export const stories: Record<string, Story> = {
       app('home', 'Home', 'The gym today', 'Visits, late fees and income on the first screen.', 'gymdesk-home', 'gymdesk-member', 'gymdesk-reminders'),
       app('member', 'Member', 'One member', 'The plan, the next fee and the latest payments.', 'gymdesk-member', 'gymdesk-home', 'gymdesk-reminders'),
       app('reminders', 'Reminders', 'Who to remind', 'Send the whole list by SMS, or one by one on WhatsApp.', 'gymdesk-reminders', 'gymdesk-home', 'gymdesk-member'),
-      app('numbers', 'Numbers', 'Is it going well?', 'Income and visits as charts, and the profit of the month.', 'gymdesk-analytics-dark', 'gymdesk-home', 'gymdesk-member'),
+      app('numbers', 'Numbers', 'Is it going well?', 'Income and visits as charts, and the profit of the month.', 'gymdesk-analytics', 'gymdesk-home', 'gymdesk-member'),
     ],
     demo: { title: 'find the next fee', text: 'Choose the day a member joined and how long they took a break. The dates and the message below follow the rules of the app.' },
     hard: [
@@ -397,7 +397,7 @@ export const stories: Record<string, Story> = {
       'SMS go out from your own SIM, at your normal price.',
       'Your gym data is saved on your phone, not on a server. A backup file moves it to a new phone.',
     ],
-    pictures: { problem: three('gymdesk-member', 'gymdesk-home', 'gymdesk-reminders'), people: one('gymdesk-home'), hard: three('gymdesk-member', 'gymdesk-home', 'gymdesk-analytics-dark'), good: three('gymdesk-home', 'gymdesk-analytics-dark', 'gymdesk-member') },
+    pictures: { problem: three('gymdesk-member', 'gymdesk-home', 'gymdesk-reminders'), people: one('gymdesk-home'), hard: three('gymdesk-member', 'gymdesk-home', 'gymdesk-analytics'), good: three('gymdesk-home', 'gymdesk-analytics', 'gymdesk-member') },
   },
 
   plania: {
@@ -421,9 +421,9 @@ export const stories: Record<string, Story> = {
     ],
     screens: [
       app('home', 'Home', 'Today', 'Tasks, habits, events and focus time.', 'plania-home', 'plania-calendar', 'plania-expenses'),
-      app('calendar', 'Calendar', 'The month', 'Events and tasks of each day.', 'plania-calendar', 'plania-home', 'plania-tasks-dark'),
+      app('calendar', 'Calendar', 'The month', 'Events and tasks of each day.', 'plania-calendar', 'plania-home', 'plania-tasks'),
       app('money', 'Money', 'Where it went', 'What you spent, and what is left of the budget.', 'plania-expenses', 'plania-home', 'plania-calendar'),
-      app('tasks', 'Tasks', 'What to do', 'Today and coming up. Tap a category to see only that one.', 'plania-tasks-dark', 'plania-calendar', 'plania-home'),
+      app('tasks', 'Tasks', 'What to do', 'Today and coming up. Tap a category to see only that one.', 'plania-tasks', 'plania-calendar', 'plania-home'),
     ],
     demo: { title: 'finish a task late', text: 'Choose a task that repeats, then choose the day on which you finish it. Which round comes next?' },
     hard: [
@@ -443,7 +443,7 @@ export const stories: Record<string, Story> = {
       'Open the app on the day of a regular payment, and it is added by itself.',
       'Keep the password of your backup in a safe place. Only you have it.',
     ],
-    pictures: { problem: three('plania-calendar', 'plania-home', 'plania-expenses'), people: one('plania-home'), hard: three('plania-tasks-dark', 'plania-calendar', 'plania-home'), good: three('plania-home', 'plania-expenses', 'plania-calendar') },
+    pictures: { problem: three('plania-calendar', 'plania-home', 'plania-expenses'), people: one('plania-home'), hard: three('plania-tasks', 'plania-calendar', 'plania-home'), good: three('plania-home', 'plania-expenses', 'plania-calendar') },
   },
 
   clocked: {
@@ -467,8 +467,8 @@ export const stories: Record<string, Story> = {
     screens: [
       app('today', 'Today', 'So far today', 'Your goal, each hour and the most used apps.', 'clocked-today', 'clocked-insights', 'clocked-limits'),
       app('limits', 'Limits', 'Enough is enough', 'Your limits, and how much of them you have used.', 'clocked-limits', 'clocked-today', 'clocked-insights'),
-      app('insights', 'Insights', 'The whole week', 'The busiest day, the average and the top apps.', 'clocked-insights', 'clocked-today', 'clocked-today-dark'),
-      app('dark', 'Dark', 'For the evening', 'The same numbers in dark colours.', 'clocked-today-dark', 'clocked-insights', 'clocked-limits'),
+      app('insights', 'Insights', 'The whole week', 'The busiest day, the average and the top apps.', 'clocked-insights', 'clocked-today', 'clocked-apps'),
+      app('apps', 'Apps', 'App by app', 'How long you used each app, and how often you opened it.', 'clocked-apps', 'clocked-insights', 'clocked-limits'),
     ],
     demo: { title: 'use the phone for an hour', text: 'Open an app, change to another one, or lock the phone. Each second is one minute. Can you stay under the limit for Clips?' },
     hard: [
@@ -488,7 +488,7 @@ export const stories: Record<string, Story> = {
       'Open it at least once a week, so that Clocked can save the details before Android deletes them.',
       'Allow notifications and running in the background, so that the reminders can come on time.',
     ],
-    pictures: { problem: three('clocked-insights', 'clocked-today', 'clocked-today-dark'), people: one('clocked-today'), hard: three('clocked-today', 'clocked-insights', 'clocked-limits'), good: three('clocked-today-dark', 'clocked-insights', 'clocked-today') },
+    pictures: { problem: three('clocked-insights', 'clocked-today', 'clocked-limits'), people: one('clocked-today'), hard: three('clocked-today', 'clocked-insights', 'clocked-limits'), good: three('clocked-today', 'clocked-insights', 'clocked-apps') },
   },
 
   autopilot: {
@@ -512,8 +512,8 @@ export const stories: Record<string, Story> = {
     screens: [
       app('rules', 'Rules', 'Your rules', 'When the next timed rule runs, and all rules with a switch.', 'autopilot-rules', 'autopilot-editor', 'autopilot-activity'),
       app('editor', 'One rule', 'When, and what', 'Choose the moment, then what the phone should do.', 'autopilot-editor', 'autopilot-rules', 'autopilot-activity'),
-      app('activity', 'Activity', 'What ran', 'The latest runs, what started them, and whether they worked.', 'autopilot-activity', 'autopilot-rules', 'autopilot-rules-dark'),
-      app('dark', 'Dark', 'For the evening', 'The same rules in dark colours.', 'autopilot-rules-dark', 'autopilot-activity', 'autopilot-editor'),
+      app('activity', 'Activity', 'What ran', 'The latest runs, what started them, and whether they worked.', 'autopilot-activity', 'autopilot-rules', 'autopilot-recipes'),
+      app('recipes', 'Recipes', 'Ready to use', 'Tap one, change what you like, and save it.', 'autopilot-recipes', 'autopilot-activity', 'autopilot-editor'),
     ],
     demo: { title: 'let a day go by', text: 'Move the time, or let the day run by itself. Change the date, and the prayer times move with the sun.' },
     hard: [
@@ -533,7 +533,7 @@ export const stories: Record<string, Story> = {
       'Does your mosque use slightly different times? Move each rule earlier or later.',
       'Open the app every few months, so that it can work out new prayer times. Wi-Fi and Bluetooth you switch yourself: Android lets no app do that.',
     ],
-    pictures: { problem: three('autopilot-activity', 'autopilot-rules', 'autopilot-editor'), people: one('autopilot-rules'), hard: three('autopilot-rules', 'autopilot-activity', 'autopilot-rules-dark'), good: three('autopilot-activity', 'autopilot-rules-dark', 'autopilot-editor') },
+    pictures: { problem: three('autopilot-activity', 'autopilot-rules', 'autopilot-editor'), people: one('autopilot-rules'), hard: three('autopilot-rules', 'autopilot-activity', 'autopilot-recipes'), good: three('autopilot-activity', 'autopilot-rules', 'autopilot-editor') },
   },
 
   notivault: {
@@ -603,7 +603,7 @@ export const stories: Record<string, Story> = {
       app('library', 'Papers', 'All your papers', 'The newest first, a filter for each kind, and the next dates on top.', 'scanly-library', 'scanly-document', 'scanly-upcoming'),
       app('document', 'One paper', 'What it says', 'The total, the dates and the page itself.', 'scanly-document', 'scanly-library', 'scanly-upcoming'),
       app('upcoming', 'Upcoming', 'What comes next', 'Bills, licences and warranties, the soonest first.', 'scanly-upcoming', 'scanly-library', 'scanly-document'),
-      app('dark', 'Dark', 'For the evening', 'The same papers in dark colours.', 'scanly-library-dark', 'scanly-document', 'scanly-upcoming'),
+      app('insights', 'Insights', 'What it adds up to', 'What you spent each month, and how many papers of each kind you have.', 'scanly-insights', 'scanly-document', 'scanly-upcoming'),
     ],
     demo: { title: 'change the paper', text: 'Choose a paper and change anything on it: a date, a price, the warranty. The app’s own code reads it again at once.' },
     hard: [
@@ -623,6 +623,6 @@ export const stories: Record<string, Story> = {
       'It reads printed Latin letters best, and keeps papers in Urdu as pictures. Have a quick look before you save.',
       'Make a backup file with a password now and then. It brings your papers to a new phone.',
     ],
-    pictures: { problem: three('scanly-document', 'scanly-library', 'scanly-upcoming'), people: one('scanly-upcoming'), hard: three('scanly-document', 'scanly-library-dark', 'scanly-upcoming'), good: three('scanly-library-dark', 'scanly-document', 'scanly-library') },
+    pictures: { problem: three('scanly-document', 'scanly-library', 'scanly-upcoming'), people: one('scanly-upcoming'), hard: three('scanly-document', 'scanly-library', 'scanly-upcoming'), good: three('scanly-library', 'scanly-document', 'scanly-insights') },
   },
 };

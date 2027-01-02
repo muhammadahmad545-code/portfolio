@@ -8,3 +8,7 @@
 # Their names change with what is in them. A day is enough, and heals an answer that was wrong.
 /_astro/*
   Cache-Control: public, max-age=86400
+
+# A phone gets the screens before they are needed, so they must stay in the browser for the visit.
+/screens/*
+  Cache-Control: public, max-age=3600

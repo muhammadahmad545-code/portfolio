@@ -2,6 +2,7 @@ import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, MathUti
 import { Laptop, loadScreen, Phone, Sticker } from './devices';
 import { poses, type Area, type DevicePose, type Pose, type Screens } from './poses';
 import { Ribbon, type RibbonShape } from './ribbon';
+import { filesOf, isOtherLook } from './screens';
 import { Studio, type Light } from './studio';
 
 const mix = MathUtils.lerp;
@@ -9,6 +10,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const outCubic = (t: number) => 1 - (1 - t) ** 3;
 /** Goes a little too far and comes back. */
 const settle = (t: number) => 1 + 2.3 * (t - 1) ** 3 + 1.3 * (t - 1) ** 2;
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const part = (t: number, from: number, to: number) => MathUtils.clamp((t - from) / (to - from), 0, 1);
 
 function mixShape(a: RibbonShape, b: RibbonShape, t: number): RibbonShape {
@@ -62,8 +64,14 @@ function stickerSize(pose: Pose, view: View, px: number, h: number, fov: number)
 interface Picture {
   canvas: HTMLCanvasElement;
   name: string;
+  /** What it should show. The files are the pictures for that, in the light of the page. */
+  wanted: Screens;
+  files: Screens;
+  /** The files it shows now, and those it showed before the devices turned. */
   screens: Screens;
   before: Screens;
+  /** Other screens the visitor can choose here. */
+  choices: Screens[];
   pose: Pose;
   ribbon: Ribbon;
   /** The shape the strip has now, so it is only built again when it changes. */
@@ -115,8 +123,6 @@ export class Stage {
   private last = 0;
   private ready = false;
   private readonly eye = new Vector3();
-  /** More screens to get ready once nothing else happens. */
-  readonly later: string[][] = [];
   /** The usual time between two frames in milliseconds, and how much less finely is drawn because of it. */
   private slow = 16;
   private coarser = 0;
@@ -130,10 +136,12 @@ export class Stage {
     this.studio.light(options.light);
     const all = poses(false);
     this.pictures = options.pictures.map(({ canvas, name, screens }) => {
-      const pose = { ...all[name]!, screens: screens ?? all[name]!.screens };
+      const pose = all[name]!;
+      const wanted = screens ?? pose.screens;
+      const files = filesOf(wanted, options.light);
       const ribbon = new Ribbon(options.colours);
       this.studio.scene.add(ribbon);
-      return { canvas, name, screens: pose.screens, before: pose.screens, pose, ribbon, sticker: 0, w: 0, h: 0, at: 1, goal: 1, near: false, seen: false, drawn: false, turns: [1, 1, 1, 1] };
+      return { canvas, name, wanted, files, screens: files, before: files, choices: [], pose, ribbon, sticker: 0, w: 0, h: 0, at: 1, goal: 1, near: false, seen: false, drawn: false, turns: [1, 1, 1, 1] };
     });
 
     // The white bar of the letter A.
@@ -162,23 +170,35 @@ export class Stage {
   /** Shows the pictures in view, then gets the others ready. */
   async start(): Promise<void> {
     const first = this.pictures.filter((p) => p.near);
-    await Promise.all(first.map((p) => this.load(p)));
+    await Promise.allSettled(first.map((p) => this.load(p)));
     await this.studio.renderer.compileAsync(this.studio.scene, this.studio.camera);
     this.ready = true;
-    this.wake();
+    // The visitor may have scrolled on while the first pictures were loading.
+    this.follow();
     setTimeout(() => this.rest(), this.open < 1 ? 2400 : 300);
   }
 
   /** With room to spare, one picture at a time while nothing else happens. */
   private rest(): void {
     if (innerWidth < 800 || !('requestIdleCallback' in window)) return;
-    const jobs = [...this.pictures.map((p) => () => this.load(p)), ...this.later.map((names) => () => this.fetch(names))];
-    const next = () => void jobs.shift()?.().then(() => requestIdleCallback(next, { timeout: 1500 }));
+    const choices = this.pictures.flatMap((p) => p.choices);
+    const jobs = [...this.pictures.map((p) => () => this.load(p)), ...choices.map((c) => () => this.fetch(filesOf(c, this.lightName)))];
+    const next = () => void jobs.shift()?.().catch(() => {}).then(() => requestIdleCallback(next, { timeout: 1500 }));
     requestIdleCallback(next);
   }
 
+  /** On a phone, the choices of a picture come as soon as it is near, so a tap shows them at once.
+   * They only wait in the browser: a phone has little memory for drawings. */
+  private async expect(p: Picture): Promise<void> {
+    if (innerWidth >= 800 || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    for (const name of new Set(p.choices.flatMap((c) => filesOf(c, this.lightName)))) {
+      if (!p.near) return;
+      if (name && !this.textures.has(name)) await fetch(address(name)).then((r) => r.blob()).catch(() => {});
+    }
+  }
+
   private async load(p: Picture): Promise<void> {
-    await Promise.all([this.fetch(p.screens), p.pose.sticker && this.fetchSticker(p.pose.sticker.name)]);
+    await Promise.all([p.files === p.screens ? this.fetch(p.files) : this.change(p), p.pose.sticker && this.fetchSticker(p.pose.sticker.name)]);
     if (this.ready) this.wake();
   }
 
@@ -186,9 +206,11 @@ export class Stage {
     return [...p.screens, ...p.before].every((n) => !n || this.textures.has(n)) && (!p.pose.sticker || this.stickers.has(p.pose.sticker.name));
   }
 
+  /** Gets something one time. With a bad connection it tries again, and after that the next one who needs it does. */
   private once(name: string, get: () => Promise<void>): Promise<void> {
-    const job = this.asked.get(name) ?? get();
+    const job = this.asked.get(name) ?? get().catch(() => pause(1000).then(get)).catch(() => pause(3000).then(get));
     this.asked.set(name, job);
+    job.catch(() => this.asked.delete(name));
     return job;
   }
 
@@ -203,7 +225,7 @@ export class Stage {
   }
 
   private async fetch(names: string[]): Promise<void> {
-    await Promise.all(names.filter(Boolean).map((name) => this.once(name, async () => void this.textures.set(name, await this.texture(`/screens/${name}.webp`)))));
+    await Promise.all(names.filter(Boolean).map((name) => this.once(name, async () => void this.textures.set(name, await this.texture(address(name))))));
   }
 
   private async texture(url: string): Promise<Texture> {
@@ -215,22 +237,46 @@ export class Stage {
     return tex;
   }
 
-  /** Show other screens in one picture. Devices without a new screen keep theirs. */
-  async pick(name: string, laptop: string | undefined, phones: string[]): Promise<void> {
+  /** Screens the visitor can choose in one picture. A device without a new screen keeps its own. */
+  offer(name: string, laptop: string | undefined, phones: string[]): void {
     const p = this.pictures.find((one) => one.name === name);
-    if (!p) return;
-    const after = p.screens.map((old, n) => (n ? phones[n - 1] : laptop) ?? old) as Screens;
-    await this.fetch(after);
-    const turn = p.drawn && !this.options.calm();
-    p.before = turn ? p.screens : after;
-    p.screens = after;
-    if (turn) {
-      after.forEach((screen, n) => {
-        if (screen !== p.before[n]) p.turns[n] = Math.max(0, n - 1) * -0.16;
-      });
-    }
+    p?.choices.push(p.wanted.map((old, n) => (n ? phones[n - 1] : laptop) ?? old) as Screens);
+  }
+
+  /** Show one of these choices. */
+  pick(name: string, choice: number): void {
+    const p = this.pictures.find((one) => one.name === name);
+    if (!p?.choices[choice]) return;
+    p.wanted = p.choices[choice];
+    void this.change(p, true).catch(() => {});
+  }
+
+  /** Brings a picture to what it should show. The newest wish counts, also when an older one arrives after it. */
+  private async change(p: Picture, turn = false): Promise<void> {
+    const files = filesOf(p.wanted, this.lightName);
+    if (files.join() !== p.files.join()) p.files = files;
+    const mine = p.files;
+    // Far away it costs nothing: it is loaded when the picture comes near.
+    if (p.near) await this.fetch(mine);
+    if (p.files !== mine || p.screens === mine) return;
+    const turns = turn && p.drawn && !this.options.calm();
+    p.before = turns ? p.screens : mine;
+    p.screens = mine;
+    p.turns = mine.map((file, n) => (file === p.before[n] ? 1 : Math.max(0, n - 1) * -0.16));
     p.drawn = false;
     this.wake();
+  }
+
+  /** Gives back the memory of screens in the look that the page no longer has. */
+  private tidy(): void {
+    const used = new Set(this.pictures.flatMap((p) => [...p.files, ...p.screens, ...p.before]));
+    for (const [name, tex] of this.textures) {
+      if (used.has(name) || !isOtherLook(name, this.lightName)) continue;
+      tex.dispose();
+      (tex.image as ImageBitmap).close();
+      this.textures.delete(name);
+      this.asked.delete(name);
+    }
   }
 
   /** Measures the page again. `areas` holds the free space of each canvas, `sticker` the height of every sticker in pixels. */
@@ -240,7 +286,7 @@ export class Stage {
     this.pictures.forEach((p, i) => {
       p.w = p.canvas.clientWidth;
       p.h = p.canvas.clientHeight;
-      p.pose = { ...all[p.name]!, screens: p.screens };
+      p.pose = all[p.name]!;
       if (!p.w || !p.h) return;
       p.view = fit(p.pose, areas[i]!, p.w, p.h, fov);
       p.drawn = false;
@@ -267,14 +313,17 @@ export class Stage {
       p.near = box.bottom > -h * 0.4 && box.top < h * 1.4;
       p.seen = box.bottom > -40 && box.top < h + 40;
       p.goal = this.options.calm() ? 0 : MathUtils.clamp((box.top + box.height / 2 - h / 2) / ((h + box.height) / 2), -1, 1);
-      if (!was && p.near) p.at = p.goal;
+      if (!was && p.near) {
+        p.at = p.goal;
+        void this.expect(p);
+      }
       changed ||= was !== p.near;
       if (was && !p.near) {
         // Far away pictures give their memory back.
         p.canvas.width = p.canvas.height = 0;
         p.drawn = false;
       }
-      if (this.ready && box.bottom > -h && box.top < h * 2.5) void this.load(p);
+      if (this.ready && box.bottom > -h && box.top < h * 2.5) void this.load(p).catch(() => {});
     }
     if (changed) this.room();
     this.wake();
@@ -294,12 +343,18 @@ export class Stage {
     this.wake();
   }
 
-  /** Changes the light and the colours together, slowly. */
+  /** Changes the light and the colours together, slowly. The devices show the look that goes with it. */
   look(light: Light, colours: string[]): void {
     this.lightName = light;
     for (const p of this.pictures) p.ribbon.paint(colours);
     this.lightLeft = 1;
     this.wake();
+    void Promise.allSettled(this.pictures.map((p) => this.change(p))).then(() => {
+      if (this.lightName !== light) return;
+      this.tidy();
+      this.rest();
+      for (const p of this.pictures) if (p.near) void this.expect(p);
+    });
   }
 
   /** Pixels drawn for each pixel of the page: as fine as the monitor, and a little finer on a simple one.
@@ -447,6 +502,7 @@ export class Stage {
     paper.drawImage(done, 0, done.height - h, w, h, 0, 0, w, h);
     if (done instanceof ImageBitmap) done.close();
     p.drawn = true;
+    p.canvas.dataset.shown = shown.join();
     p.canvas.classList.add('on');
   }
 }
@@ -455,6 +511,8 @@ function sheet(): OffscreenCanvas | HTMLCanvasElement {
   const able = 'OffscreenCanvas' in window && new OffscreenCanvas(1, 1).getContext('webgl2');
   return able ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
 }
+
+const address = (screen: string) => `/screens/${screen}.webp`;
 
 const UP = new Vector3(0, 1, 0);
 

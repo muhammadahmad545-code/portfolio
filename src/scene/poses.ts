@@ -129,7 +129,7 @@ const lying = (x: number, z: number, spin: number): DevicePose => ({ at: [x, 0.1
 /** The same strip with its bends only partly folded. */
 const mostly = (shape: RibbonShape, part: number): RibbonShape => ({ ...shape, bends: shape.bends.map((b) => b * part) as RibbonShape['bends'] });
 
-const HERO: Screens = ['gymverse-home', 'nearchat-chat', 'plania-home', 'clocked-today-dark'];
+const HERO: Screens = ['gymverse-home', 'nearchat-chat', 'plania-home', 'clocked-today'];
 
 /** All pictures of the page, by the name in `data-scene`. */
 export function poses(tall: boolean): Record<string, Pose> {
@@ -164,7 +164,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       sticker: { name: 'desk', at: [0, 0.09, 0.9], turn: -0.12, size: 2.05, wide: 1.12, level: true },
     },
     chat: {
-      screens: ['chat-chat', 'chat-phone-chats', 'plania-home', 'clocked-today-dark'],
+      screens: ['chat-chat', 'chat-phone-chats', '', ''],
       from: [3.2, 1.6, 10.6],
       look: [0.05, 1.05, 0.6],
       box: [4.5, 3.2],
@@ -174,7 +174,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [{ at: [1.75, 0.94, 1.65], turn: [-0.1, -0.06, 0], scale: 1.02 }, away, away],
     },
     'chat-play': {
-      screens: ['chat-play', 'chat-phone-chat', 'plania-home', 'clocked-today-dark'],
+      screens: ['chat-play', 'chat-phone-chat', '', ''],
       from: [-1.5, 1.25, 9.6],
       look: [tall ? 0.1 : -0.3, 1.1, 0.6],
       box: [tall ? 4.1 : 4.9, 3.2],
@@ -184,7 +184,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [tall ? awayLeft : { at: [-2.0, 0.965, 1.75], turn: [-0.08, 0.3, 0], scale: 1.05 }, away, away],
     },
     'chat-calls': {
-      screens: ['chat-chat-dark', 'chat-phone-call', 'plania-home', 'clocked-today-dark'],
+      screens: ['chat-chat', 'chat-phone-call', '', ''],
       from: [0.9, 0.7, 9.2],
       look: [-0.42, 1.2, 0.6],
       box: [4.5, 3.2],
@@ -194,7 +194,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [{ at: [1.0, 1.225, 2.1], turn: [-0.05, -0.3, 0], scale: 1.36 }, away, away],
     },
     gym: {
-      screens: ['gymverse-home', 'gymverse-phone-home', 'plania-home', 'clocked-today-dark'],
+      screens: ['gymverse-home', 'gymverse-phone-home', '', ''],
       from: [2.4, 1.3, 10.2],
       look: [0.1, 1.05, 0.6],
       box: [4.6, 3.1],
@@ -204,7 +204,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [{ at: [1.85, 0.95, 1.6], turn: [-0.08, -0.1, 0], scale: 1.02 }, away, away],
     },
     'gym-train': {
-      screens: ['gymverse-plate-calculator', 'gymverse-phone-dashboard', 'plania-home', 'clocked-today-dark'],
+      screens: ['gymverse-plate-calculator', 'gymverse-phone-dashboard', '', ''],
       from: [-0.9, 0.9, 9],
       look: [0.4, 1.12, 0.6],
       box: [4.6, 3.1],
@@ -214,7 +214,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [{ at: [-1.0, 1.2, 2.0], turn: [-0.05, 0.26, 0], scale: 1.32 }, away, away],
     },
     'gym-run': {
-      screens: ['gymverse-admin', 'gymverse-phone-dashboard', 'plania-home', 'clocked-today-dark'],
+      screens: ['gymverse-admin', 'gymverse-phone-dashboard', '', ''],
       from: [1.6, 2.3, 9.6],
       look: [0, 1.0, 0.6],
       box: tall ? [4.4, 3.7] : [4.3, 3],
@@ -224,7 +224,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [awayLeft, away, away],
     },
     websites: {
-      screens: ['doctorbook-home', 'doctorbook-phone', 'plania-home', 'clocked-today-dark'],
+      screens: ['doctorbook-home', 'doctorbook-phone', '', ''],
       from: [1.9, 1.4, 10.2],
       look: [0.1, 1.05, 0.6],
       box: [4.6, 3.1],
@@ -234,7 +234,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [phone(1.8, 1.7, -0.12, 1.04), away, away],
     },
     apps: {
-      screens: ['relay-laptop', 'gymdesk-home', 'autopilot-rules-dark', 'plania-home'],
+      screens: ['', 'gymdesk-home', 'autopilot-rules', 'plania-home'],
       from: [-2.6, 1.2, 10],
       look: [0.05, 1.1, 0.6],
       box: [tall ? 3.9 : 4.1, tall ? 2.9 : 3.2],
@@ -244,7 +244,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [phone(-1.35, 1.9, 0.12, 1.22), phone(0.05, 1.0, 0.12, 1.22), phone(1.45, 0.1, 0.12, 1.22)],
     },
     nearchat: {
-      screens: ['relay-laptop', 'nearchat-chats', 'nearchat-group', 'nearchat-sos'],
+      screens: ['', 'nearchat-chats', 'nearchat-group', 'nearchat-sos'],
       from: [0.7, 0.9, 9.6],
       look: [0, 1.15, 0.6],
       box: [tall ? 3.9 : 4.1, 2.7],
@@ -254,7 +254,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [phone(-1.4, 0.7, 0.34, 1.16), phone(0, 1.6, 0.04, 1.3), phone(1.26, 0.7, -0.28, 1.16)],
     },
     relay: {
-      screens: ['relay-laptop', 'relay-receiving', 'nearchat-group', 'nearchat-sos'],
+      screens: ['relay-laptop', 'relay-receiving', '', ''],
       from: [-1.9, 1.3, 10],
       look: [-0.1, 1.05, 0.6],
       box: [4.6, 3.1],
@@ -264,7 +264,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [phone(-1.45, 1.8, 0.16, 1.14), away, away],
     },
     gymdesk: {
-      screens: ['relay-laptop', 'gymdesk-member', 'gymdesk-reminders', 'gymdesk-analytics-dark'],
+      screens: ['', 'gymdesk-member', 'gymdesk-reminders', 'gymdesk-analytics'],
       from: [2.6, 1.1, 9.8],
       look: [0, 1.12, 0.6],
       box: [tall ? 3.9 : 4.1, 2.7],
@@ -274,7 +274,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [phone(-1.45, 0.1, -0.1, 1.22), phone(-0.05, 1.0, -0.1, 1.22), phone(1.35, 1.9, -0.1, 1.22)],
     },
     more: {
-      screens: ['relay-laptop', 'plania-home', 'plania-calendar', 'plania-tasks-dark'],
+      screens: ['', 'plania-home', 'plania-calendar', 'plania-tasks'],
       from: [-0.5, 0.9, 9.6],
       look: [0, 1.15, 0.6],
       box: [tall ? 3.9 : 4.1, 2.7],
@@ -296,7 +296,7 @@ export function poses(tall: boolean): Record<string, Pose> {
     },
     /** Three phones that lie on the strip, seen from above. */
     flat: {
-      screens: ['', 'relay-home-dark', 'relay-receive', 'relay-history'],
+      screens: ['', 'relay-home', 'relay-receive', 'relay-history'],
       from: [1.2, 9, 6.4],
       look: [0.05, 0.1, 0.9],
       box: tall ? [5.2, 4.1] : [5, 3.5],
@@ -306,7 +306,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       phones: [lying(-1.5, 1.2, 0.14), lying(0.05, 0.75, 0.02), lying(1.58, 1.15, -0.12)],
     },
     experience: {
-      screens: HERO,
+      screens: ['', '', '', ''],
       from: [-7.5, 4.6, 12],
       look: [0, tall ? 1.8 : 2, 0],
       box: [7.4, tall ? 7.1 : 6.8],
@@ -318,7 +318,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       sticker: { name: 'code', at: [-0.3, 1.71, -0.95], turn: 0, size: 1.35, max: 2.75 },
     },
     skills: {
-      screens: HERO,
+      screens: ['', '', '', ''],
       from: [12, 3.4, 9],
       look: [0.35, 1.4, -0.45],
       box: [6.6, 4.6],
@@ -330,7 +330,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       sticker: { name: 'think', at: [2.2, 0.02, 0.6], size: 1.25, max: 2.5 },
     },
     contact: {
-      screens: HERO,
+      screens: ['', '', '', ''],
       from: [1.3, 0.4, 19],
       look: [0.1, 2.1, 0],
       box: [8.4, 5],

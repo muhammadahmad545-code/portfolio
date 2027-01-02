@@ -8,7 +8,7 @@ The website of Muhammad Ahmad, Full Stack Web and Mobile Engineer.
 
 - **Astro** sends each page as plain HTML, so it can be read before any script has loaded.
 - **Three.js** draws the logo as one real folded strip. The same strip is also the backdrop of every project: each part of a page has its own 3D picture, which moves as it scrolls by.
-- The devices show real screens of the projects, filled with sample data.
+- The devices show real screens of the projects, filled with sample data. By night, the apps that have a dark look show it.
 - Day or night and five colours change the complete website together: the strip, the logo, the buttons and the parts to try. All of them are in `src/styles/colours.css`, and a test measures that every text can be read in each one.
 
 ## Run it
@@ -28,7 +28,7 @@ npm run dev
 
 ## Add a project
 
-1. Put its real screens in `public/screens` as `.webp` files, 1280 x 800 for the laptop and 780 wide for a phone.
+1. Put its real screens in `public/screens` as `.webp` files, 1280 x 800 for the laptop and 780 wide for a phone. If it has a light and a dark look, add each screen twice, the dark one with `-dark` at the end of its name, and add the project to `src/scene/screens.ts`.
 2. Add it to `src/projects.ts`. The order there is the order everywhere.
 3. Write its page in `src/stories.ts`, and add a part to try in `src/components/demos`.
 

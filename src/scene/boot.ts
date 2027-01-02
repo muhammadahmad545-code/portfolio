@@ -39,12 +39,13 @@ export function boot(): void {
       wait = window.setTimeout(measure, 80);
     });
     addEventListener('look', () => stage.look(root.dataset.light as Light, stripColours()));
-    for (const input of document.querySelectorAll<HTMLInputElement>('input[data-pick]')) {
-      const { pick, laptop, phones } = input.dataset;
-      const show = () => void stage.pick(pick!, laptop, phones!.split(' '));
-      input.addEventListener('change', show);
-      if (input.checked) show();
-      stage.later.push([laptop, ...phones!.split(' ')].filter((n) => n !== undefined));
+    for (const scene of new Set(canvases.map((c) => c.dataset.scene!))) {
+      document.querySelectorAll<HTMLInputElement>(`input[data-pick="${scene}"]`).forEach((input, i) => {
+        stage.offer(scene, input.dataset.laptop, input.dataset.phones!.split(' '));
+        const show = () => stage.pick(scene, i);
+        input.addEventListener('change', show);
+        if (input.checked) show();
+      });
     }
     if (matchMedia('(hover: hover)').matches) {
       addEventListener('pointermove', (e) => {

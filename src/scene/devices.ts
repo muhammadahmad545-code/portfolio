@@ -90,25 +90,17 @@ function panel(w: number, h: number, r: number): ShapeGeometry {
 const loader = new ImageBitmapLoader();
 // Pictures are unpacked outside the main thread, so scrolling stays smooth.
 loader.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-const cache = new Map<string, Promise<Texture>>();
 
 /** The picture is fitted by width. What does not fit in height is cut at the bottom. */
-export function loadScreen(url: string, maxAnisotropy: number): Promise<Texture> {
-  let t = cache.get(url);
-  if (!t) {
-    t = loader.loadAsync(url).then((image) => {
-      const tex = new Texture(image);
-      tex.flipY = false;
-      tex.needsUpdate = true;
-      tex.colorSpace = SRGBColorSpace;
-      tex.anisotropy = maxAnisotropy;
-      tex.minFilter = LinearMipmapLinearFilter;
-      tex.magFilter = LinearFilter;
-      return tex;
-    });
-    cache.set(url, t);
-  }
-  return t;
+export async function loadScreen(url: string, maxAnisotropy: number): Promise<Texture> {
+  const tex = new Texture(await loader.loadAsync(url));
+  tex.flipY = false;
+  tex.needsUpdate = true;
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.magFilter = LinearFilter;
+  return tex;
 }
 
 /** A lit display. It shows a real screenshot in exactly its own colours. */

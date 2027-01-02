@@ -2,8 +2,12 @@ import { readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 import { poses } from '../src/scene/poses';
+import { hasBothLooks } from '../src/scene/screens';
 import { projects } from '../src/projects';
 import { stories } from '../src/stories';
+
+/** The files of a screen: two, when the app has a light and a dark look. */
+const looksOf = (name: string) => (hasBothLooks(name) ? [name, `${name}-dark`] : [name]);
 
 const sizes = [
   [320, 568], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768],
@@ -98,7 +102,8 @@ for (const path of pages) {
     expect(new Set(used.map((d) => d.scene)).size).toBe(used.length);
     const picks = await page.locator('input[data-pick]').evaluateAll((all) => all.flatMap((e) => [(e as HTMLElement).dataset.laptop, ...(e as HTMLElement).dataset.phones!.split(' ')]));
     const names = new Set([...used.flatMap((d) => d.screens?.split(',') ?? all[d.scene!]!.screens), ...picks].filter(Boolean));
-    for (const name of names) expect((await request.get(`/screens/${name}.webp`)).status(), name).toBe(200);
+    const files = new Set([...names].flatMap((name) => looksOf(name)));
+    for (const name of files) expect((await request.get(`/screens/${name}.webp`)).status(), name).toBe(200);
   });
 }
 
@@ -108,6 +113,41 @@ test('choosing an app shows its own text', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Get the app, Scanly' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Get the app, Plania' })).toBeHidden();
   await expect(page.getByRole('link', { name: 'See the code, doctorBook' })).toBeVisible();
+});
+
+test('on a phone the last app you tap is shown, whichever loads first', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  let tries = 0;
+  await page.route('**/screens/*', async (route) => {
+    const url = route.request().url();
+    // The first app is slow, and a picture of the second one fails once.
+    if (url.includes('clocked')) await new Promise((done) => setTimeout(done, 3000));
+    if (url.includes('scanly-document') && !tries++) await route.abort().catch(() => {});
+    else await route.continue().catch(() => {});
+  });
+  await page.goto('/');
+  const picture = page.locator('#more-apps canvas');
+  await picture.scrollIntoViewIfNeeded();
+  await expect(picture).toHaveAttribute('data-shown', /plania-home/, { timeout: 45_000 });
+  await page.getByRole('radio', { name: 'Clocked' }).check();
+  await page.getByRole('radio', { name: 'Scanly' }).check();
+  await expect(picture).toHaveAttribute('data-shown', /scanly-library,scanly-document/, { timeout: 15_000 });
+  await page.waitForTimeout(3500);
+  await expect(picture).toHaveAttribute('data-shown', /scanly-library,scanly-document/);
+});
+
+test('screens are light by day and dark by night, where the app can do both', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 700 });
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/');
+  const picture = page.locator('canvas[data-scene="hero"]');
+  const shown = (names: string) => expect(picture).toHaveAttribute('data-shown', names, { timeout: 45_000 });
+  await shown('gymverse-home,nearchat-chat,plania-home,clocked-today');
+  await page.getByRole('button', { name: 'Change to night' }).click();
+  await shown('gymverse-home,nearchat-chat-dark,plania-home-dark,clocked-today-dark');
+  await page.getByRole('button', { name: 'Change to day' }).click();
+  await shown('gymverse-home,nearchat-chat,plania-home,clocked-today');
 });
 
 test('the menu works on a phone', async ({ page }) => {
@@ -131,7 +171,8 @@ test('a wrong address leads back to the main page', async ({ page }) => {
 test('every picture in the folder is used', () => {
   const used = JSON.stringify([projects, stories, poses(false)]);
   const files = readdirSync('public/screens').map((f) => f.replace('.webp', ''));
-  expect(files.filter((f) => !used.includes(`"${f}"`))).toEqual([]);
+  const base = (f: string) => (hasBothLooks(f) ? f.replace(/-dark$/, '') : f);
+  expect(files.filter((f) => !used.includes(`"${base(f)}"`))).toEqual([]);
 });
 
 test('on a phone the logo stands in the middle', async ({ page }) => {
