@@ -27,8 +27,8 @@ const { scene, label, items } = Astro.props;
   .picker > :global(.choices) { margin-top: 1.2rem; }
   /* All cards share one place, so nothing jumps when another project is chosen. */
   .cards { display: grid; margin-top: 1.4rem; }
-  article { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.35s ease; }
-  article.on { visibility: visible; opacity: 1; }
+  article { grid-area: 1 / 1; visibility: hidden; opacity: 0; translate: 0 0.9rem; transition: opacity 0.35s ease, translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  article.on { visibility: visible; opacity: 1; translate: none; }
   h4 { margin: 0; font-size: 1.3rem; font-weight: 700; }
   h4 + p { margin-top: 0.4rem !important; }
   @media (max-height: 480px) and (min-aspect-ratio: 85/100) {

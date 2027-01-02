@@ -13,14 +13,17 @@ canvas.on { opacity: 1 !important; }
 .button:hover { transform: translateY(-2px); }
 .button:active { transform: none; }
 
-.step { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 6rem); max-width: 104rem; min-height: 100svh; margin: 0 auto; padding: clamp(4.6rem, 11svh, 8rem) var(--gutter); }
-.step.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); }
+.step { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 6rem); max-width: 104rem; min-height: 100svh; margin: 0 auto; padding: clamp(4.6rem, 11svh, 8rem) var(--gutter); }
+.step.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); }
 .step.flip > .text { order: 1; }
 /* The first part of a group: the words in the middle, and a picture over the full width. */
 .step.wide { grid-template-columns: minmax(0, 1fr); align-content: center; gap: clamp(1.5rem, 4svh, 3rem); }
-.step.wide .text { max-width: 40rem; margin: 0 auto; text-align: center; text-wrap: balance; }
+.step.wide .text { width: 100%; max-width: 40rem; margin: 0 auto; text-align: center; text-wrap: balance; }
 .step.wide .shot { height: clamp(16rem, 58svh, 42rem); }
 h2 { font-weight: 800; font-stretch: 118%; font-size: clamp(2.4rem, 4.4vw, 4.2rem); line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance; }
+/* Next to a picture a title is never wider than its column, whatever its longest word is. */
+.text { container-type: inline-size; }
+.text h2 { font-size: min(14.4cqi, clamp(2.4rem, 4.4vw, 4.2rem)); }
 h3 { font-weight: 750; font-stretch: 112%; font-size: clamp(1.8rem, 2.9vw, 2.7rem); line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
 .text p:not(.actions) { margin-top: 1rem; font-size: 1.125rem; }
 .text .made { color: var(--soft); }
@@ -52,7 +55,7 @@ main > .over { padding: clamp(5rem, 11svh, 8rem) max(var(--gutter), (100vw - 104
   .shot, .step.wide .shot { height: 74svh; border-radius: 20px; }
   .actions { margin-top: 0.9rem; gap: 0.6rem 1.1rem; }
   .button { padding: 0.65rem 1rem; }
-  h2, h3 { font-size: 1.6rem; }
+  h2, .text h2, h3 { font-size: 1.6rem; }
   .text p:not(.actions) { font-size: 0.95rem; line-height: 1.4; margin-top: 0.6rem; }
   .text .made { display: none; }
   .text p.kind, .text h4.kind { font-size: 1.05rem; margin-top: 0.4rem; }

@@ -1,0 +1,26 @@
+/* Everything that moves by itself. Nothing here changes the place of a word or a picture once it has arrived. */
+@media (prefers-reduced-motion: no-preference) {
+  /* `later` is set by src/reveal.ts on what is still below the window, `now` when it comes into view. */
+  .later { opacity: 0; }
+  .now { animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0ms) backwards; }
+  :is(h1, h2, h3).now { animation: unveil 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0ms) backwards; }
+  .ruled.now::before { animation: draw 1s cubic-bezier(0.3, 0.8, 0.2, 1) var(--wait, 0ms) backwards; }
+
+  /* A picture card grows to its full size while it scrolls in. */
+  @supports (animation-timeline: view()) {
+    .shot:not(.free) { animation: grow linear both; animation-timeline: view(); animation-range: entry 0% cover 38%; }
+  }
+
+  /* A light runs over a button under the mouse. */
+  .button { position: relative; overflow: hidden; }
+  .button::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.38) 50%, transparent 65%); translate: -110% 0; pointer-events: none; }
+  @media (hover: hover) { .button:hover::after { translate: 110% 0; transition: translate 0.65s ease; } }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(2rem); } }
+@keyframes unveil { from { clip-path: inset(-10% -10% 100%); transform: translateY(65%); } to { clip-path: inset(-10% -10% -25%); } }
+@keyframes draw { from { scale: 0 1; } }
+@keyframes grow { from { transform: scale(0.84); border-radius: 64px; } }
+
+/* A line along the top that can be drawn from left to right. */
+.ruled { position: relative; }
+.ruled::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--rule, 1px); background: var(--rule-colour, var(--line)); transform-origin: left; }

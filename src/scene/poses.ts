@@ -36,8 +36,9 @@ export interface Pose {
   /** The owner of the page as a sticker. Each sticker is in one picture only.
    * All are as high as the one on the first screen, times `size`.
    * Without a `turn` it faces the camera, so its lower edge is level on the page.
-   * A `level` sticker stands in the middle of its picture, and `wide` is its width for a height of 1, so it stays inside. */
-  sticker?: { name: string; at: V3; turn?: number; size?: number; wide?: number; level?: boolean };
+   * A `level` sticker stands in the middle of its picture, and `wide` is its width for a height of 1, so it stays inside.
+   * `max` is how high it may be in the scene, where it has to fit on something. */
+  sticker?: { name: string; at: V3; turn?: number; size?: number; wide?: number; level?: boolean; max?: number };
 }
 
 const HEIGHT = 4.16;
@@ -92,10 +93,10 @@ const ROOM: RibbonShape = { ...BACKDROP, parts: [10, 2.4, 3.6, 12], bends: [0, -
 
 /** Two steps going up. */
 const STEPS: RibbonShape = {
-  parts: [2.3, 1.45, 2.1, 1.75],
+  parts: [2.3, 1.45, 2.1, 2.5],
   bends: [-HALF / 2, HALF / 2, -HALF / 2],
   radii: [0.2, 0.2, 0.2],
-  width: 3.1,
+  width: 5,
   thickness: 0.09,
   lean: 0,
   start: HALF / 2,
@@ -132,7 +133,6 @@ const HERO: Screens = ['gymverse-home', 'nearchat-chat', 'plania-home', 'clocked
 
 /** All pictures of the page, by the name in `data-scene`. */
 export function poses(tall: boolean): Record<string, Pose> {
-  const steps = tall ? { ...STEPS, width: 4.3 } : STEPS;
   return {
     hero: {
       screens: HERO,
@@ -308,15 +308,14 @@ export function poses(tall: boolean): Record<string, Pose> {
     experience: {
       screens: HERO,
       from: [-7.5, 4.6, 12],
-      look: [0, 1.75, 0],
-      box: [6.6, 5.6],
-      // On an upright screen the steps are small next to the sticker, so they are wider.
-      ribbon: steps,
-      before: mostly(steps, 0.75),
+      look: [0, 2, 0],
+      box: [7.4, 6.1],
+      ribbon: STEPS,
+      before: mostly(STEPS, 0.75),
       bar: 0,
       laptop: gone,
       phones: [awayLeft, away, away],
-      sticker: { name: 'code', at: [0, 1.71, -0.95], turn: 0 },
+      sticker: { name: 'code', at: [-0.3, 1.71, -0.95], turn: 0, max: 2.75 },
     },
     skills: {
       screens: HERO,

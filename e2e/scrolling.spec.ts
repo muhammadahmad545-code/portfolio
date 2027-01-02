@@ -1,13 +1,18 @@
 import { expect, test } from '@playwright/test';
+import { projects } from '../src/projects';
 
-const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1024, 768], [1280, 720], [1920, 1080]] as const;
+const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1024, 768], [1280, 720], [1440, 790], [1920, 1080]] as const;
 
-for (const path of ['/', '/realtime-chat/', '/bakery/', '/gymdesk/', '/nothing-here/']) {
+for (const path of ['/', '/nothing-here/', ...projects.map((p) => `/${p.id}/`)]) {
   test(`words and pictures of ${path} each have their own place`, async ({ page }) => {
+    // Only the layout counts here.
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(50);
       const wrong = await page.evaluate(() => {
         const out: string[] = [];
         const words = [...document.querySelectorAll('main :is(h1, h2, h3, h4, p, li, dd, a, label)')].map((e) => {
@@ -22,6 +27,12 @@ for (const path of ['/', '/realtime-chat/', '/bakery/', '/gymdesk/', '/nothing-h
             if (b.width && b.right > a.left + 1 && b.left < a.right - 1 && b.bottom > a.top + 1 && b.top < a.bottom - 1) out.push(name);
           }
         }
+        // A title stays inside its own column.
+        for (const e of document.querySelectorAll('.text :is(h1, h2, h3)')) {
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          if (range.getBoundingClientRect().right > e.closest('.text')!.getBoundingClientRect().right + 1) out.push(`too wide: ${e.textContent}`);
+        }
         return out;
       });
       expect(wrong, `${width} x ${height}`).toEqual([]);
@@ -30,6 +41,7 @@ for (const path of ['/', '/realtime-chat/', '/bakery/', '/gymdesk/', '/nothing-h
 }
 
 test('words and pictures scroll together, and only the bar stays', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const path of ['/', '/relay/']) {
     await page.goto(path);
     const moved = await page.evaluate(() => {
@@ -96,4 +108,26 @@ test('a second click counts while the page is still gliding', async ({ page }) =
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await page.locator('header').getByRole('link', { name: 'Experience', exact: true }).click();
   await expect(page.locator('#experience h2')).toBeInViewport({ ratio: 1 });
+});
+
+test('words that are scrolled into view come in and stay', async ({ page }) => {
+  // Only the words count here.
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  for (const path of ['/', '/doctorbook/']) {
+    await page.goto(path);
+    expect(await page.locator('.later').count()).toBeGreaterThan(5);
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < height; y += 400) {
+      // Two drawn frames, so the browser has noticed what is in view now.
+      await page.evaluate((top) => new Promise((done) => {
+        scrollTo({ top, behavior: 'instant' });
+        requestAnimationFrame(() => requestAnimationFrame(done));
+      }), y);
+    }
+    await expect(page.locator('.later, .now')).toHaveCount(0);
+  }
+  // Nothing waits for visitors who asked for less movement.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.later')).toHaveCount(0);
 });

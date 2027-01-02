@@ -2,6 +2,7 @@
 import '../styles/colours.css';
 import '../styles/global.css';
 import '../styles/scenes.css';
+import '../styles/motion.css';
 import Header from '../components/Header.astro';
 import font from '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2?url';
 /** Every page: the bar at the top, and what draws the 3D pictures. What the bar needs to know is in `header`. Search engines leave out a `hidden` page. */
@@ -49,7 +50,9 @@ const address = new URL(Astro.url.pathname, Astro.site);
     <slot />
 
     <script>
+      import { reveal } from '../reveal';
       import { boot } from '../scene/boot';
+      reveal();
       boot();
 
       // Chrome ignores a link while the page is still gliding to another one. So the first glide ends before the next begins.

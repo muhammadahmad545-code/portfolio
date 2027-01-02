@@ -7,6 +7,8 @@ import { Studio, type Light } from './studio';
 const mix = MathUtils.lerp;
 const ease = (t: number) => t * t * (3 - 2 * t);
 const outCubic = (t: number) => 1 - (1 - t) ** 3;
+/** Goes a little too far and comes back. */
+const settle = (t: number) => 1 + 2.3 * (t - 1) ** 3 + 1.3 * (t - 1) ** 2;
 const part = (t: number, from: number, to: number) => MathUtils.clamp((t - from) / (to - from), 0, 1);
 
 function mixShape(a: RibbonShape, b: RibbonShape, t: number): RibbonShape {
@@ -247,7 +249,7 @@ export class Stage {
       if (!s || !sticker) return;
       const most = Math.min(areas[i]!.height * 0.96, areas[i]!.width / (s.wide ?? 0.1));
       const { size, middle } = stickerSize(p.pose, p.view, Math.min(sticker * (s.size ?? 1), most), p.h, fov);
-      p.sticker = size;
+      p.sticker = Math.min(size, s.max ?? size);
       // In the middle of its picture, from top to bottom.
       if (s.level) p.view.shift[1] = -middle / p.h;
     });
@@ -385,7 +387,7 @@ export class Stage {
     this.bar.scale.set(1, bar || 0.001, 1);
 
     const shown = p.screens.map((name, n) => (p.turns[n]! < 0.5 ? p.before[n]! : name));
-    const arrive = (i: number) => (hero ? outCubic(part(come, 0.3 + i * 0.09, 0.72 + i * 0.09)) : ease(part(come, i * 0.08, 0.76 + i * 0.08)));
+    const arrive = (i: number) => (hero ? outCubic(part(come, 0.3 + i * 0.09, 0.72 + i * 0.09)) : settle(part(come, i * 0.12, 0.64 + i * 0.12)));
     const lp = this.laptop;
     lp.visible = !!shown[0] && Math.abs(pose.laptop.at[0]) < 7;
     if (lp.visible) {
@@ -408,7 +410,7 @@ export class Stage {
     this.eye.copy(view.eye);
     const far = this.eye.length();
     this.eye.applyAxisAngle(UP, p.at * (hero ? 0.07 : 0.24));
-    this.eye.x += this.pointer.x * 0.05 * far;
+    this.eye.x += this.pointer.x * 0.07 * far;
     this.eye.y += (p.at * 0.05 - this.pointer.y * 0.028) * far;
     const [x, y, z] = pose.look;
     const { camera, renderer } = this.studio;
@@ -422,7 +424,7 @@ export class Stage {
       one.position.set(...s.at);
       one.rotation.y = s.turn ?? Math.atan2(this.eye.x, this.eye.z);
       one.scale.setScalar(p.sticker);
-      one.stand(ease(part(come, 0, 0.5)));
+      one.stand(settle(part(come, 0, 0.7)));
     }
 
     const r = this.detail();
@@ -474,12 +476,12 @@ function shade(rows: [number, number][]): Mesh {
   return new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
 }
 
-/** Puts a device in its place. Before it has arrived it stands further back and is turned away. */
+/** Puts a device in its place. Before it has arrived it is higher, further back and turned away. */
 function place(g: Group, to: DevicePose, arrive: number, fly: boolean): void {
   const left = 1 - arrive;
   const [x, y, z] = to.at;
   if (fly) g.position.set(x, y + left * 1.1, z + left * 9);
-  else g.position.set(x, y, z - left * 1.2);
-  g.rotation.set(to.turn[0], to.turn[1] + left * (fly ? 1.2 : Math.sign(x || 1) * 1.1), to.turn[2]);
+  else g.position.set(x, y + Math.max(0, left) * 0.9, z - Math.max(0, left) * 1.2);
+  g.rotation.set(to.turn[0], to.turn[1] + left * (fly ? 1.2 : Math.sign(x || 1) * 1.35), to.turn[2]);
   g.scale.setScalar(to.scale);
 }
