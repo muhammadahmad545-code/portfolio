@@ -61,8 +61,10 @@ export function boot(): void {
 function inside(canvas: HTMLCanvasElement): Area {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
-  const room = canvas.dataset.room === 'wide' ? 0.13 : 0.05;
-  return { left: w * room, top: h * room, width: w * (1 - 2 * room), height: h * (1 - 2 * room) };
+  // A picture without a card needs a little more at its sides, where its shadow fades out.
+  const side = canvas.dataset.room === 'wide' ? 0.07 : 0.05;
+  const top = 0.05;
+  return { left: w * side, top: h * top, width: w * (1 - 2 * side), height: h * (1 - 2 * top) };
 }
 
 /** The first screen: below the name, and on a wide screen to the right of the introduction. */

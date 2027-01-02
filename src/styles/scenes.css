@@ -4,7 +4,7 @@
 .shot canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease; }
 .shot.free { overflow: visible; background: none; }
 /* Room for what reaches a little over the edge, such as a shadow. */
-.shot.free canvas { inset: -12% -7%; width: 114%; height: 124%; pointer-events: none; mask-image: linear-gradient(to right, transparent, #000 8% 92%, transparent); }
+.shot.free canvas { inset: -12% -7%; width: 114%; height: 124%; pointer-events: none; mask-image: linear-gradient(to right, transparent, #000 5% 95%, transparent); }
 main { overflow-x: clip; }
 canvas.on { opacity: 1 !important; }
 

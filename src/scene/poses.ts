@@ -308,14 +308,14 @@ export function poses(tall: boolean): Record<string, Pose> {
     experience: {
       screens: HERO,
       from: [-7.5, 4.6, 12],
-      look: [0, 2, 0],
-      box: [7.4, 6.1],
+      look: [0, tall ? 1.8 : 2, 0],
+      box: [7.4, tall ? 7.1 : 6.8],
       ribbon: STEPS,
       before: mostly(STEPS, 0.75),
       bar: 0,
       laptop: gone,
       phones: [awayLeft, away, away],
-      sticker: { name: 'code', at: [-0.3, 1.71, -0.95], turn: 0, max: 2.75 },
+      sticker: { name: 'code', at: [-0.3, 1.71, -0.95], turn: 0, size: 1.35, max: 2.75 },
     },
     skills: {
       screens: HERO,
@@ -327,7 +327,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       bar: 0,
       laptop: gone,
       phones: [awayLeft, away, away],
-      sticker: { name: 'think', at: [2.2, 0.02, 0.6] },
+      sticker: { name: 'think', at: [2.2, 0.02, 0.6], size: 1.25, max: 2.5 },
     },
     contact: {
       screens: HERO,
@@ -339,7 +339,7 @@ export function poses(tall: boolean): Record<string, Pose> {
       bar: 1,
       laptop: gone,
       phones: [away, away, awayLeft],
-      sticker: { name: 'shades', at: [0.1, 0.02, 1.7] },
+      sticker: { name: 'shades', at: [0.1, 0.02, 1.7], size: 1.25, max: 2.95 },
     },
   };
 }
