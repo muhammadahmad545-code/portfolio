@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { projects } from '../src/projects';
+import { without3D } from './without3D';
 
 const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1024, 768], [1280, 720], [1440, 790], [1920, 1080]] as const;
 
 for (const path of ['/', '/nothing-here/', ...projects.map((p) => `/${p.id}/`)]) {
   test(`words and pictures of ${path} each have their own place`, async ({ page }) => {
     // Only the layout counts here.
-    await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+    await without3D(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
@@ -78,6 +79,7 @@ test('nothing in a picture without a background is cut off', async ({ page }) =>
 });
 
 test('a menu link shows the title and its picture below the bar', async ({ page }) => {
+  await without3D(page);
   const under = (id: string) => page.locator(`#${id}`).evaluate((part) => {
     const bar = document.querySelector('.bar')!.getBoundingClientRect().bottom;
     return [part.querySelector('h2, h3')!, part.querySelector('.shot')!].filter((e) => e.getBoundingClientRect().top < bar).length;
@@ -95,6 +97,7 @@ test('a menu link shows the title and its picture below the bar', async ({ page 
 });
 
 test('a second click counts while the page is still gliding', async ({ page }) => {
+  await without3D(page);
   await page.goto('/');
   for (const [first, second] of [['Experience', 'Contact'], ['Contact', 'Apps'], ['Websites', 'Experience']] as const) {
     await page.locator('header').getByRole('link', { name: first, exact: true }).click();
@@ -112,7 +115,7 @@ test('a second click counts while the page is still gliding', async ({ page }) =
 
 test('words that are scrolled into view come in and stay', async ({ page }) => {
   // Only the words count here.
-  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await without3D(page);
   for (const path of ['/', '/doctorbook/']) {
     await page.goto(path);
     expect(await page.locator('.later').count()).toBeGreaterThan(5);

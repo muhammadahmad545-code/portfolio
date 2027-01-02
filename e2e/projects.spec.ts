@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { without3D } from './without3D';
 import { addMonths, feeDates, findCakes, limitState, Mesh, nextRound, platesPerSide, prayerMinutes, sessions, silentFor, sunHeight, total, visits } from '../src/demos/rules';
 import { analyze } from '../src/demos/scanly';
 import { place, projects } from '../src/projects';
@@ -165,14 +166,6 @@ test('every project page has the same parts', async ({ request }) => {
     expect(parts, id).toEqual(['The problem', 'Who it is for', 'What it does', 'Look inside', 'Try it', 'The hard part', 'How it is built', 'Good to know', 'Next']);
     expect(html, id).toContain('class="board');
   }
-});
-
-/** The parts to try must also work on devices without 3D. */
-const without3D = (page: Page) => page.addInitScript(() => {
-  const real = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-    return type === 'webgl2' ? null : (real as (...a: unknown[]) => unknown).call(this, type, ...rest);
-  } as typeof real;
 });
 
 test('chat: a lost answer does not make a second message', async ({ page }) => {
