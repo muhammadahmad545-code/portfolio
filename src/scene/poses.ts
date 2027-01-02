@@ -95,16 +95,16 @@ const ROOM: RibbonShape = { ...BACKDROP, parts: [10, 2.4, 3.6, 12], bends: [0, -
 
 /** A wave: along the floor, up in one large curve, and over the head. */
 const WAVE: RibbonShape = {
-  parts: [1.35, 0.35, 0.02, 0.5],
+  parts: [1.8, 0.1, 0.02, 0.5],
   bends: [-HALF * 0.5, -HALF * 0.29, -HALF * 0.29],
-  radii: [1.75, 1.55, 1.55],
-  width: 5.3,
+  radii: [1.48, 1.19, 1.19],
+  width: 4.9,
   thickness: 0.15,
   lean: 0,
   start: HALF / 2,
   x: 0,
   y: 0.075,
-  z: 1.75,
+  z: 1.65,
   round: 0.5,
 };
 
@@ -311,15 +311,15 @@ export function poses(tall: boolean): Record<string, Pose> {
     experience: {
       screens: ['', '', '', ''],
       from: [-3.3, 1.3, 9.35],
-      look: [0.05, 1.68, 0],
-      box: tall ? [6.1, 5.7] : [6.4, 4.8],
+      look: [0.05, 1.26, 0],
+      box: tall ? [6.1, 5.9] : [6.4, 4.6],
       ribbon: WAVE,
       before: mostly(WAVE, 0.5),
       blend: { order: [0, 1, 2, 4, 5, 6, 7], along: WAVE },
       bar: 0,
       laptop: gone,
       phones: [awayLeft, away, away],
-      sticker: { name: 'code', at: [-0.3, 0.15, 0.45], turn: -0.19, size: 1.25, max: 2.3 },
+      sticker: { name: 'code', at: [-0.25, 0.155, 0.2], turn: -0.19, size: 3, max: 2.1 },
     },
     skills: {
       screens: ['', '', '', ''],
